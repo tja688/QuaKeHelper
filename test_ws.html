@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>QuaKeHelper WebSocket Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .control-panel { margin-top: 20px; }
+        button { padding: 10px 20px; margin-right: 10px; font-size: 16px; cursor: pointer; }
+        #log { margin-top: 20px; width: 100%; height: 300px; padding: 10px; font-family: monospace; background: #f4f4f4; border: 1px solid #ccc; overflow-y: auto;}
+        .status { font-weight: bold; margin-bottom: 20px; }
+        .connected { color: green; }
+        .disconnected { color: red; }
+    </style>
+</head>
+<body>
+    <h2>QuaKeHelper PC 控制端测试</h2>
+    
+    <div class="status">
+        状态: <span id="status" class="disconnected">未连接</span>
+    </div>
+
+    <div>
+        <label>设备 IP: </label>
+        <input type="text" id="wsUrl" value="ws://127.0.0.1:8765" style="width: 250px; font-size: 16px; padding: 5px;">
+        <button onclick="connect()">连接</button>
+        <button onclick="disconnect()">断开</button>
+    </div>
+
+    <div class="control-panel">
+        <button onclick="sendCommand('swipe_up')">上滑 (Swipe Up)</button>
+        <button onclick="sendCommand('swipe_down')">下滑 (Swipe Down)</button>
+        <button onclick="sendCommand('ping')">测试连接 (Ping)</button>
+    </div>
+
+    <div id="log"></div>
+
+    <script>
+        let ws = null;
+        const logBox = document.getElementById('log');
+        const statusSpan = document.getElementById('status');
+
+        function appendLog(msg) {
+            const time = new Date().toLocaleTimeString();
+            logBox.innerHTML += `<div>[${time}] ${msg}</div>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function updateStatus(connected) {
+            if (connected) {
+                statusSpan.textContent = "已连接";
+                statusSpan.className = "connected";
+            } else {
+                statusSpan.textContent = "未连接";
+                statusSpan.className = "disconnected";
+            }
+        }
+
+        function connect() {
+            if (ws) {
+                ws.close();
+            }
+            const url = document.getElementById('wsUrl').value;
+            appendLog(`正在尝试连接: ${url}...`);
+            
+            try {
+                ws = new WebSocket(url);
+                
+                ws.onopen = function() {
+                    appendLog('连接成功!');
+                    updateStatus(true);
+                };
+                
+                ws.onmessage = function(event) {
+                    appendLog(`<b>收到消息</b>: ${event.data}`);
+                };
+                
+                ws.onclose = function(event) {
+                    appendLog('连接已断开 (' + event.code + ')');
+                    updateStatus(false);
+                    ws = null;
+                };
+                
+                ws.onerror = function(error) {
+                    appendLog('<span style="color:red">连接发生错误! 请确保手机端已开启服务或 ADB forward 正常运行。</span>');
+                };
+            } catch (e) {
+                appendLog(`<span style="color:red">错误: ${e}</span>`);
+            }
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+                updateStatus(false);
+                appendLog('已主动断开连接');
+            }
+        }
+
+        function sendCommand(cmd) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                appendLog('<span style="color:red">失败: 尚未连接到服务器</span>');
+                return;
+            }
+            ws.send(cmd);
+            appendLog(`<i>已发送命令</i>: ${cmd}`);
+        }
+    </script>
+</body>
+</html>

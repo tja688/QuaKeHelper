@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary Colors - Dark Theme -->
+    <color name="colorPrimary">#FF6C63FF</color>
+    <color name="colorPrimaryDark">#FF4A42E8</color>
+    <color name="colorAccent">#FF00D9FF</color>
+
+    <color name="background_dark">#FF121212</color>
+    <color name="surface_dark">#FF1E1E2E</color>
+    <color name="card_dark">#FF2A2A3C</color>
+    <color name="card_border">#FF3A3A4C</color>
+
+    <color name="text_primary">#FFFFFFFF</color>
+    <color name="text_secondary">#FFB0B0C0</color>
+
+    <color name="status_green">#FF4CAF50</color>
+    <color name="status_red">#FFF44336</color>
+    <color name="status_yellow">#FFFFCA28</color>
+    <color name="status_blue">#FF2196F3</color>
+
+    <color name="btn_primary">#FF6C63FF</color>
+    <color name="btn_danger">#FFF44336</color>
+    <color name="btn_success">#FF4CAF50</color>
+    <color name="btn_warning">#FFFF9800</color>
+
+    <color name="log_bg">#FF0D0D1A</color>
+</resources>

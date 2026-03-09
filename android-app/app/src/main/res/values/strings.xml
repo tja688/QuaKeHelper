@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QuaKeHelper</string>
+    <string name="accessibility_service_description">QuaKeHelper 需要无障碍服务权限来模拟手势滑动操作。此服务仅在您主动触发时执行滑动手势，不会收集或传输任何个人信息。</string>
+
+    <!-- UI Strings -->
+    <string name="title_status">服务状态</string>
+    <string name="accessibility_status">无障碍服务</string>
+    <string name="foreground_status">前台服务</string>
+    <string name="websocket_status">WebSocket 连接</string>
+    <string name="mouse_gesture_status">鼠标手势模式</string>
+    <string name="status_enabled">已开启</string>
+    <string name="status_disabled">未开启</string>
+    <string name="status_connected">已连接</string>
+    <string name="status_disconnected">未连接</string>
+
+    <string name="btn_enable_accessibility">开启无障碍服务</string>
+    <string name="btn_start_service">启动后台服务</string>
+    <string name="btn_stop_service">停止后台服务</string>
+    <string name="btn_battery_optimize">关闭电池优化</string>
+    <string name="btn_test_swipe_up">测试上滑</string>
+    <string name="btn_test_swipe_down">测试下滑</string>
+    <string name="btn_enable_mouse_gesture">开启鼠标手势</string>
+    <string name="btn_disable_mouse_gesture">关闭鼠标手势</string>
+    <string name="mouse_gesture_hint">开启后，系统级鼠标移动会被本服务独占；短促鼠标上甩映射为下滑，鼠标下甩映射为上滑。</string>
+
+    <string name="title_config">滑动参数配置</string>
+    <string name="label_duration">滑动时长 (ms)</string>
+    <string name="label_distance">滑动距离 (px)</string>
+    <string name="label_start_x">起始 X 坐标 (留空=屏幕中心)</string>
+    <string name="label_start_y">起始 Y 坐标 (留空=屏幕中心)</string>
+    <string name="label_ws_port">WebSocket 端口</string>
+    <string name="label_mouse_threshold">鼠标甩动阈值 (px)</string>
+    <string name="label_mouse_window">鼠标甩动时间窗 (ms)</string>
+
+    <string name="title_log">运行日志</string>
+    <string name="notification_channel_name">QuaKeHelper 后台服务</string>
+    <string name="notification_title">QuaKeHelper 运行中</string>
+    <string name="notification_text">手势助手正在后台运行</string>
+
+    <string name="label_device_ip">本机 IP</string>
+</resources>

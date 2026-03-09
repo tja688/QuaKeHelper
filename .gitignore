@@ -1,0 +1,18 @@
+# Android
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+*.apk
+*.aab
+
+# PC Controller
+pc-controller/venv/
+pc-controller/__pycache__/
+pc-controller/*.pyc
+pc-controller/keybinds.json
+
+# IDE
+.idea/
+*.iml
+.vscode/
