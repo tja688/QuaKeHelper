@@ -1,67 +1,235 @@
-# QuaKeHelper - 夸克智能眼镜提词器与PPT同步翻页助手
+# QuaKeHelper
 
-本项目专为**夸克智能眼镜（Quark Smart Glasses）**的提词器使用场景开发。它能够实现**提词器自动翻页**和**电脑端PPT同步翻页**，从而在演讲者演讲时提供极大的便利。系统支持外接或通过蓝牙连接的**远程鼠标信号输入设备**（如飞鼠、翻页笔、普通鼠标等），通过监听特定的信号（鼠标移动信号和音量加减信号），同时实现设备的无缝配合。
+QuaKeHelper is a teleprompter and presentation helper for Quark smart glasses.
+It has two parts:
 
-## 🌟 核心功能
+- `android-app/`: runs on the glasses or Android device, intercepts hardware keys, performs swipe gestures, and exposes a WebSocket server.
+- `pc-controller/`: runs on Windows, connects to the Android WebSocket server, and simulates configurable PC keys for presentation control.
 
-1. **鼠标运动信号侦测**：
-   辅助设备上的鼠标移动信号可以通过网络实时传输。
-2. **音量键监听并转化PPT翻页**：
-   利用 Android 无障碍服务（Accessibility Service），监听外接输入设备的**音量加 / 音量减**按键信号，将其发送到电脑端转化为 `Left` / `Right`（或自定义按解）来实现PPT向前或向后翻页。
-3. **PC / 移动端 WebSocket 同步通信**：
-   眼镜端（Android App）和电脑端（PC Controller）通过 WebSocket 协议实现低延迟的局域网全双工通信，稳定可靠。
-4. **开机自启**：
-   PC端提供 `auto_start.bat` 一键运行/开机自启支持。
+## What changed in this version
 
----
+The old mouse-flick-to-scroll implementation is still kept in the Android codebase, but it is temporarily disabled behind an explicit entry guard.
 
-## 🏗️ 项目结构
+The active control model now uses two hardware key groups:
 
-- [`android-app/`](./android-app/)
-  眼镜端（移动端）应用程序代码。
-  - 使用了无障碍服务（Accessibility Service）来拦截全局音量按键事件和鼠标事件（基于最新的应用修改）。
-  - 内置 WebSocket Client 负责将捕获到的信号发给局域网内的 PC Controller 运行端。
+- Media keys: `MENU` and `MEDIA_PLAY_PAUSE`
+- Volume keys: `VOLUME_UP` and `VOLUME_DOWN`
 
-- [`pc-controller/`](./pc-controller/)
-  电脑端（接收端）应用程序代码。
-  - Python 编写的 WebSocket 服务器 (`controller.py`)。
-  - 接收眼镜端发来的控制信号，利用 `pyautogui` （或其他按键模拟库）实现系统全局热键模拟，控制提词器软件和 PPT （如按下键盘左右按键、翻页键等）。
+These two key groups can now be combined in software:
 
-- `test_stability.py` & `test_ws.html`
-  用于连接稳定性和连通性的测试脚本和小程序。
-  
+- Swap the order inside the media key group
+- Swap the order inside the volume key group
+- Swap which key group is responsible for:
+  - teleprompter screen swipe
+  - PC/PPT control
+
+Default Android behavior:
+
+- Media keys control screen swipe
+- `MENU` = up swipe
+- `MEDIA_PLAY_PAUSE` = down swipe
+- Volume keys control PC/PPT
+- `VOLUME_UP` = previous slide / left arrow
+- `VOLUME_DOWN` = next slide / right arrow
+
+All intercepted keys are consumed by the Accessibility Service to avoid triggering the original media or volume behavior.
+
+## Repository structure
+
+- `android-app/`
+  - Android app source
+  - Accessibility Service gesture execution
+  - On-device WebSocket server
+- `pc-controller/`
+  - Windows controller
+  - Local hotkey sender for Android swipe commands
+  - Remote output key simulator for PPT or teleprompter software
 - `auto_start.bat`
-  Windows 下快速启动 PC Controller 服务的批处理脚本。
+  - Recommended Windows entry script
+  - Reads PC config, prepares `adb forward` when needed, and starts the controller
 
----
+## Android app
 
-## 🚀 部署与使用说明
+### Main functions
 
-### 1. 电脑端 (PC Controller)
-**环境依赖：**
-- Python 3.8+
-- 安装依赖库：
-  ```bash
-  cd pc-controller
-  pip install -r requirements.txt # (如果有) 或者安装必要的依赖如 websockets, keyboard 或 pyautogui
-  ```
+- Intercepts `MENU`, `MEDIA_PLAY_PAUSE`, `VOLUME_UP`, and `VOLUME_DOWN`
+- Maps one key group to swipe gestures on Android
+- Maps the other key group to logical presentation actions:
+  - `presentation_prev`
+  - `presentation_next`
+- Broadcasts logical actions to the PC controller over WebSocket
 
-**运行服务：**
-双击根目录下的 `auto_start.bat` 即可启动服务，或者手动运行：
-```bash
-python pc-controller/controller.py
+### Android UI mapping controls
+
+The app now exposes three mapping toggles on the main screen:
+
+- Key group role toggle
+  - Media keys -> swipe, volume keys -> PC control
+  - or
+  - Volume keys -> swipe, media keys -> PC control
+- Media key order toggle
+- Volume key order toggle
+
+This allows software-side combinations without changing the hardware.
+
+### Accessibility requirement
+
+After installing or reinstalling the APK, you must enable the Accessibility Service again:
+
+- Settings -> Accessibility -> QuaKeHelper Accessibility Service
+
+Without it, key interception and swipe execution will not work.
+
+## PC controller
+
+### Config file
+
+The PC side now uses a single config file:
+
+- [pc-controller/controller_config.json](./pc-controller/controller_config.json)
+
+It contains:
+
+- `connection.host`
+- `connection.port`
+- `local_input_binds`
+- `remote_output_binds`
+
+Example:
+
+```json
+{
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 8765
+  },
+  "remote_output_binds": {
+    "presentation_prev": {
+      "type": "special",
+      "key": "left",
+      "description": "Left Arrow"
+    },
+    "presentation_next": {
+      "type": "special",
+      "key": "right",
+      "description": "Right Arrow"
+    }
+  }
+}
 ```
-运行后，服务器将在局域网内的一个 IP 和指定端口上开启 WebSocket 监听，并在终端内打印该 IP 地址。
 
-### 2. 眼镜端 (Android App)
-**编译安装：**
-- 使用 Android Studio 打开 `android-app` 目录进行编译，生成 APK 并安装到夸克智能眼镜中。
-- 在眼镜的**“设置 -> 无障碍”**中，找到并开启 **“QuaKe Helper Accessibility Service”** 服务（或者对应名称的无障碍服务），以允许该 App 监听按键信号。
+### Remote output binding types
 
-**配置连接：**
-- 打开眼镜应用后，在界面输入 PC 端的局域网 IP 地址和端口进行 WebSocket 连接。
-- 连接成功后，即可使用外接鼠标或遥控器控制翻页。
+`remote_output_binds` currently supports:
 
-## 🤝 贡献说明
+- `special`
+  - single special key such as `left`, `right`, `page_up`, `page_down`, `enter`
+- `combo`
+  - combination such as `ctrl + shift + page_down`
 
-欢迎以 Issue 或 Pull Request 的方式提出修正意见与新特性。
+Example combo:
+
+```json
+{
+  "presentation_next": {
+    "type": "combo",
+    "keys": ["ctrl", "shift", "page_down"],
+    "description": "Ctrl+Shift+PageDown"
+  }
+}
+```
+
+### Local hotkey config
+
+`local_input_binds` controls which PC-side keyboard or mouse buttons send:
+
+- `swipe_up`
+- `swipe_down`
+
+These commands still let the PC manually drive the Android teleprompter when needed.
+
+## Windows startup
+
+### Recommended: `auto_start.bat`
+
+Run:
+
+```bat
+auto_start.bat
+```
+
+What it does:
+
+1. Ensures the Python virtual environment exists
+2. Installs dependencies if missing
+3. Reads host and port from `pc-controller/controller_config.json`
+4. If host is `127.0.0.1`, runs:
+
+```bat
+adb forward tcp:<port> tcp:<port>
+```
+
+5. Starts the PC controller
+
+### Manual startup
+
+```bat
+pc-controller\start.bat
+```
+
+Optional overrides:
+
+```bat
+pc-controller\start.bat 192.168.1.100 8765
+```
+
+### Rebinding local hotkeys
+
+```bat
+pc-controller\rebind.bat
+```
+
+This edits `local_input_binds` inside `controller_config.json`.
+
+## Python dependencies
+
+The controller auto-installs these when using the provided batch scripts:
+
+- `websocket-client`
+- `pynput`
+
+If you want to install manually:
+
+```bat
+cd pc-controller
+python -m venv venv
+venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+## Android build
+
+Open `android-app/` in Android Studio, or build from command line:
+
+```bat
+cd android-app
+gradlew.bat assembleDebug
+```
+
+Generated APK:
+
+- `android-app/app/build/outputs/apk/debug/app-debug.apk`
+
+## Typical local testing flow
+
+1. Install the Android app
+2. Enable the Accessibility Service
+3. Start the Android foreground service from the app
+4. On Windows, run `auto_start.bat`
+5. Confirm the Android UI shows `WebSocket connected`
+6. Test the selected key mapping combination
+
+## Notes for future development
+
+- The legacy mouse gesture detector is intentionally preserved in the Android project.
+- It is temporarily disabled through an explicit entry isolation constant, not deleted.
+- This is deliberate so the old path can be restored or compared later without reimplementation.

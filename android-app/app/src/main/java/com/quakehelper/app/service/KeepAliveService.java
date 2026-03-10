@@ -13,6 +13,7 @@ import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 
+import com.quakehelper.app.AppConfig;
 import com.quakehelper.app.EventBus;
 import com.quakehelper.app.R;
 import com.quakehelper.app.network.WebSocketService;
@@ -179,7 +180,11 @@ public class KeepAliveService extends Service {
 
     private String getNotificationText() {
         if (GestureAccessibilityService.isLegacyMouseGestureMappingTemporarilyDisabled()) {
-            return getString(R.string.notification_text_key_mapping);
+            AppConfig config = AppConfig.getInstance(this);
+            boolean volumeControlsSwipe = config.isVolumeKeysControlSwipe();
+            String swipeGroup = volumeControlsSwipe ? "音量键" : "媒体键";
+            String remoteGroup = volumeControlsSwipe ? "媒体键" : "音量键";
+            return swipeGroup + "负责滑动，" + remoteGroup + "负责 PPT";
         }
         return getString(R.string.notification_text);
     }

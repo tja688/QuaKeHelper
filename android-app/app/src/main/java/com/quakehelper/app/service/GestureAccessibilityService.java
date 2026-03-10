@@ -156,6 +156,24 @@ public class GestureAccessibilityService extends AccessibilityService {
         UP, DOWN
     }
 
+    private enum PhysicalKeyGroup {
+        MEDIA_MENU,
+        VOLUME
+    }
+
+    private enum RemoteAction {
+        PRESENTATION_PREVIOUS("presentation_prev", "上一页/左方向键"),
+        PRESENTATION_NEXT("presentation_next", "下一页/右方向键");
+
+        private final String message;
+        private final String description;
+
+        RemoteAction(String message, String description) {
+            this.message = message;
+            this.description = description;
+        }
+    }
+
     public boolean setMouseGestureModeEnabled(boolean enabled) {
         return setMouseGestureModeEnabled(enabled, true);
     }
@@ -234,29 +252,86 @@ public class GestureAccessibilityService extends AccessibilityService {
     }
 
     private void handleInterceptedKeyDown(int keyCode) {
+        AppConfig config = AppConfig.getInstance(this);
+        PhysicalKeyGroup group = getPhysicalKeyGroup(keyCode);
+        if (group == null) {
+            return;
+        }
+
+        if (isSwipeKeyGroup(group, config)) {
+            SwipeDirection direction = getSwipeDirectionForKey(keyCode, config);
+            if (direction != null) {
+                String keyName = getKeyDisplayName(keyCode);
+                String swipeName = direction == SwipeDirection.UP ? "上滑" : "下滑";
+                Log.i(TAG, "检测到 " + keyName + " 按下，执行" + swipeName);
+                EventBus.get().postLog("[按键映射] 收到 " + keyName + "，执行" + swipeName);
+                performSwipe(direction);
+            }
+            return;
+        }
+
+        RemoteAction remoteAction = getRemoteActionForKey(keyCode, config);
+        if (remoteAction != null) {
+            String keyName = getKeyDisplayName(keyCode);
+            Log.i(TAG, "检测到 " + keyName + " 按下，发送 " + remoteAction.message);
+            EventBus.get().postLog("[按键映射] 收到 " + keyName + "，发送 " + remoteAction.description);
+            WebSocketService.broadcast("key_event", remoteAction.message);
+        }
+    }
+
+    private PhysicalKeyGroup getPhysicalKeyGroup(int keyCode) {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            return PhysicalKeyGroup.VOLUME;
+        }
+        if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || keyCode == KeyEvent.KEYCODE_MENU) {
+            return PhysicalKeyGroup.MEDIA_MENU;
+        }
+        return null;
+    }
+
+    private boolean isSwipeKeyGroup(PhysicalKeyGroup group, AppConfig config) {
+        return config.isVolumeKeysControlSwipe()
+                ? group == PhysicalKeyGroup.VOLUME
+                : group == PhysicalKeyGroup.MEDIA_MENU;
+    }
+
+    private SwipeDirection getSwipeDirectionForKey(int keyCode, AppConfig config) {
+        return isPositiveActionKey(keyCode, config) ? SwipeDirection.UP : SwipeDirection.DOWN;
+    }
+
+    private RemoteAction getRemoteActionForKey(int keyCode, AppConfig config) {
+        return isPositiveActionKey(keyCode, config)
+                ? RemoteAction.PRESENTATION_PREVIOUS
+                : RemoteAction.PRESENTATION_NEXT;
+    }
+
+    private boolean isPositiveActionKey(int keyCode, AppConfig config) {
         switch (keyCode) {
             case KeyEvent.KEYCODE_VOLUME_UP:
-                Log.i(TAG, "检测到音量+按下");
-                EventBus.get().postLog("[音量键] 收到音量+，发送左方向键指令");
-                WebSocketService.broadcast("key_event", "volume_up");
-                break;
+                return !config.isVolumeOrderReversed();
             case KeyEvent.KEYCODE_VOLUME_DOWN:
-                Log.i(TAG, "检测到音量-按下");
-                EventBus.get().postLog("[音量键] 收到音量-，发送右方向键指令");
-                WebSocketService.broadcast("key_event", "volume_down");
-                break;
-            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-                Log.i(TAG, "检测到 MEDIA_PLAY_PAUSE 按下");
-                EventBus.get().postLog("[按键映射] 收到 MEDIA_PLAY_PAUSE，执行上滑");
-                performSwipeUp();
-                break;
+                return config.isVolumeOrderReversed();
             case KeyEvent.KEYCODE_MENU:
-                Log.i(TAG, "检测到 MENU 按下");
-                EventBus.get().postLog("[按键映射] 收到 MENU，执行下滑");
-                performSwipeDown();
-                break;
+                return !config.isMediaMenuOrderReversed();
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                return config.isMediaMenuOrderReversed();
             default:
-                break;
+                return false;
+        }
+    }
+
+    private String getKeyDisplayName(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_VOLUME_UP:
+                return "音量+";
+            case KeyEvent.KEYCODE_VOLUME_DOWN:
+                return "音量-";
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                return "MEDIA_PLAY_PAUSE";
+            case KeyEvent.KEYCODE_MENU:
+                return "MENU";
+            default:
+                return "KEYCODE_" + keyCode;
         }
     }
 

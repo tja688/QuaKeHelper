@@ -315,6 +315,50 @@
             </LinearLayout>
         </LinearLayout>
 
+        <LinearLayout
+            style="@style/CardStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/SectionTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/title_key_mapping" />
+
+            <TextView
+                android:id="@+id/tvKeyRoutingSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnToggleKeyGroupRoles"
+                style="@style/PrimaryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/btn_toggle_key_group_roles" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnToggleMediaMenuOrder"
+                style="@style/WarningButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/btn_toggle_media_menu_order" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnToggleVolumeOrder"
+                style="@style/WarningButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/btn_toggle_volume_order" />
+        </LinearLayout>
+
         <!-- Configuration Card -->
         <LinearLayout
             style="@style/CardStyle"

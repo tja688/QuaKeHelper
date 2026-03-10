@@ -1,124 +1,235 @@
 """
 QuaKeHelper PC Controller
 =========================
-PC 端控制器 - 监听键盘/鼠标快捷键，通过 WebSocket 发送滑动指令到 Android 设备
+PC side controller. It can:
+1. Listen for local keyboard/mouse hotkeys and send swipe commands to Android.
+2. Receive logical presentation actions from Android and simulate PC keys.
 
-默认快捷键:
-    Ctrl+Shift+[  → 上滑 (swipe_up)
-    Ctrl+Shift+]  → 下滑 (swipe_down)
+Default local hotkeys:
+    Ctrl+Shift+[  -> swipe_up
+    Ctrl+Shift+]  -> swipe_down
 
-支持改绑，包括鼠标侧键 (XBUTTON1, XBUTTON2)
+Configuration:
+    controller_config.json stores:
+    - connection host/port
+    - local_input_binds
+    - remote_output_binds
 
-依赖安装:
-    pip install websocket-client pynput
-
-用法:
-    python controller.py --host <手机IP> --port 8765
+Examples:
+    python controller.py
+    python controller.py --host 127.0.0.1 --port 8765
+    python controller.py --rebind
+    python controller.py --print-connection
 """
 
 import argparse
+import copy
 import json
-import sys
-import time
-import threading
 import os
+import sys
+import threading
+import time
 from datetime import datetime
 
-try:
-    import websocket
-except ImportError:
-    print("❌ 缺少依赖: websocket-client")
-    print("   请运行: pip install websocket-client")
-    sys.exit(1)
 
-try:
-    from pynput import keyboard, mouse
-except ImportError:
-    print("❌ 缺少依赖: pynput")
-    print("   请运行: pip install pynput")
-    sys.exit(1)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_CONFIG_FILE = os.path.join(BASE_DIR, "controller_config.json")
+
+DEFAULT_CONFIG = {
+    "connection": {
+        "host": "127.0.0.1",
+        "port": 8765,
+    },
+    "local_input_binds": {
+        "swipe_up": {
+            "type": "keyboard",
+            "modifiers": ["ctrl", "shift"],
+            "key": "[",
+            "description": "Ctrl+Shift+[",
+        },
+        "swipe_down": {
+            "type": "keyboard",
+            "modifiers": ["ctrl", "shift"],
+            "key": "]",
+            "description": "Ctrl+Shift+]",
+        },
+    },
+    "remote_output_binds": {
+        "presentation_prev": {
+            "type": "special",
+            "key": "left",
+            "description": "Left Arrow",
+        },
+        "presentation_next": {
+            "type": "special",
+            "key": "right",
+            "description": "Right Arrow",
+        },
+    },
+}
+
+
+websocket = None
+keyboard = None
+mouse = None
+
+
+def deep_merge_dict(base, override):
+    result = copy.deepcopy(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = deep_merge_dict(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+
+
+def save_controller_config(config_file, config):
+    os.makedirs(os.path.dirname(config_file), exist_ok=True)
+    with open(config_file, "w", encoding="utf-8") as handle:
+        json.dump(config, handle, indent=2, ensure_ascii=False)
+
+
+def load_controller_config(config_file):
+    config = copy.deepcopy(DEFAULT_CONFIG)
+    if not os.path.exists(config_file):
+        save_controller_config(config_file, config)
+        return config
+
+    try:
+        with open(config_file, "r", encoding="utf-8") as handle:
+            loaded = json.load(handle)
+        if isinstance(loaded, dict):
+            config = deep_merge_dict(config, loaded)
+    except Exception:
+        pass
+
+    return config
+
+
+def get_connection_settings(config_file):
+    config = load_controller_config(config_file)
+    connection = config.get("connection", {})
+    host = str(connection.get("host", DEFAULT_CONFIG["connection"]["host"]))
+    port = int(connection.get("port", DEFAULT_CONFIG["connection"]["port"]))
+    return host, port
+
+
+def import_runtime_modules():
+    global websocket, keyboard, mouse
+
+    if websocket is not None and keyboard is not None and mouse is not None:
+        return
+
+    try:
+        import websocket as websocket_module
+    except ImportError:
+        print("[Error] Missing dependency: websocket-client")
+        print("        Run: pip install websocket-client")
+        sys.exit(1)
+
+    try:
+        from pynput import keyboard as keyboard_module, mouse as mouse_module
+    except ImportError:
+        print("[Error] Missing dependency: pynput")
+        print("        Run: pip install pynput")
+        sys.exit(1)
+
+    websocket = websocket_module
+    keyboard = keyboard_module
+    mouse = mouse_module
 
 
 class QuaKeController:
-    """PC 端 QuaKeHelper 控制器"""
+    """QuaKeHelper controller process."""
 
-    def __init__(self, host, port, config_file=None):
-        self.host = host
-        self.port = port
+    SPECIAL_KEY_ALIASES = {
+        "left": "left",
+        "right": "right",
+        "up": "up",
+        "down": "down",
+        "enter": "enter",
+        "space": "space",
+        "tab": "tab",
+        "esc": "esc",
+        "escape": "esc",
+        "backspace": "backspace",
+        "delete": "delete",
+        "insert": "insert",
+        "home": "home",
+        "end": "end",
+        "pageup": "page_up",
+        "page_up": "page_up",
+        "pagedown": "page_down",
+        "page_down": "page_down",
+        "shift": "shift",
+        "shift_l": "shift_l",
+        "shift_r": "shift_r",
+        "ctrl": "ctrl",
+        "ctrl_l": "ctrl_l",
+        "ctrl_r": "ctrl_r",
+        "alt": "alt",
+        "alt_l": "alt_l",
+        "alt_r": "alt_r",
+        "cmd": "cmd",
+        "cmd_l": "cmd_l",
+        "cmd_r": "cmd_r",
+    }
+
+    def __init__(self, host=None, port=None, config_file=None):
+        import_runtime_modules()
+
+        self.config_file = os.path.abspath(config_file or DEFAULT_CONFIG_FILE)
+        self.config = load_controller_config(self.config_file)
+
+        default_host, default_port = get_connection_settings(self.config_file)
+        self.host = host or default_host
+        self.port = int(port if port is not None else default_port)
+
         self.ws = None
         self.connected = False
         self.running = True
-        self.reconnect_delay = 2  # seconds
-        self.config_file = config_file or os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "keybinds.json"
-        )
-
-        # 当前按下的修饰键
+        self.reconnect_delay = 2
         self.pressed_keys = set()
 
-        # 默认快捷键绑定
-        self.keybinds = {
-            "swipe_up": {
-                "type": "keyboard",
-                "modifiers": ["ctrl", "shift"],
-                "key": "[",
-                "description": "Ctrl+Shift+["
-            },
-            "swipe_down": {
-                "type": "keyboard",
-                "modifiers": ["ctrl", "shift"],
-                "key": "]",
-                "description": "Ctrl+Shift+]"
-            }
-        }
-
-        # 加载自定义按键绑定
-        self.load_keybinds()
-
-        # 鼠标侧键绑定
+        self.keybinds = deep_merge_dict(
+            DEFAULT_CONFIG["local_input_binds"],
+            self.config.get("local_input_binds", {}),
+        )
+        self.remote_output_binds = deep_merge_dict(
+            DEFAULT_CONFIG["remote_output_binds"],
+            self.config.get("remote_output_binds", {}),
+        )
         self.mouse_binds = {}
         self._parse_mouse_binds()
 
-        # 初始化键盘模拟控制器 (用于处理来自手机的指令)
         self.keyboard_sim = keyboard.Controller()
 
-    def load_keybinds(self):
-        """从配置文件加载快捷键绑定"""
-        if os.path.exists(self.config_file):
-            try:
-                with open(self.config_file, 'r', encoding='utf-8') as f:
-                    saved = json.load(f)
-                    self.keybinds.update(saved)
-                    self.log(f"✓ 已加载自定义快捷键配置: {self.config_file}")
-            except Exception as e:
-                self.log(f"⚠ 加载配置失败: {e}, 使用默认配置")
-
-    def save_keybinds(self):
-        """保存当前快捷键绑定到配置文件"""
-        try:
-            with open(self.config_file, 'w', encoding='utf-8') as f:
-                json.dump(self.keybinds, f, indent=2, ensure_ascii=False)
-            self.log(f"✓ 快捷键配置已保存到 {self.config_file}")
-        except Exception as e:
-            self.log(f"✗ 保存配置失败: {e}")
+    def save_config(self):
+        self.config["connection"] = {
+            "host": self.host,
+            "port": self.port,
+        }
+        self.config["local_input_binds"] = self.keybinds
+        self.config["remote_output_binds"] = self.remote_output_binds
+        save_controller_config(self.config_file, self.config)
+        self.log(f"[OK] Config saved to {self.config_file}")
 
     def _parse_mouse_binds(self):
-        """解析鼠标按键绑定"""
         self.mouse_binds = {}
         for action, bind in self.keybinds.items():
-            if bind.get("type") == "mouse":
-                btn = bind.get("button", "").lower()
-                if btn in ("xbutton1", "x1", "side1", "back"):
-                    self.mouse_binds[mouse.Button.x1] = action
-                elif btn in ("xbutton2", "x2", "side2", "forward"):
-                    self.mouse_binds[mouse.Button.x2] = action
+            if bind.get("type") != "mouse":
+                continue
 
-    # ---- WebSocket ----
+            button_name = str(bind.get("button", "")).lower()
+            if button_name in ("xbutton1", "x1", "side1", "back"):
+                self.mouse_binds[mouse.Button.x1] = action
+            elif button_name in ("xbutton2", "x2", "side2", "forward"):
+                self.mouse_binds[mouse.Button.x2] = action
 
     def connect(self):
-        """连接到 Android 设备的 WebSocket 服务器"""
         url = f"ws://{self.host}:{self.port}"
-        self.log(f"正在连接到 {url} ...")
+        self.log(f"Connecting to {url} ...")
 
         while self.running:
             try:
@@ -127,85 +238,139 @@ class QuaKeController:
                     on_open=self._on_open,
                     on_message=self._on_message,
                     on_error=self._on_error,
-                    on_close=self._on_close
+                    on_close=self._on_close,
                 )
                 self.ws.run_forever(ping_interval=10, ping_timeout=5)
-
-            except Exception as e:
-                self.log(f"连接异常: {e}")
+            except Exception as exc:
+                self.log(f"Connection error: {exc}")
 
             if self.running:
                 self.connected = False
-                self.log(f"将在 {self.reconnect_delay} 秒后重连...")
+                self.log(f"Retrying in {self.reconnect_delay} seconds...")
                 time.sleep(self.reconnect_delay)
 
     def _on_open(self, ws):
         self.connected = True
-        self.log("✓ 已连接到 Android 设备!")
-        self.log(f"快捷键绑定:")
+        self.log("[OK] Connected to Android device")
+        self.log("Local input binds:")
         for action, bind in self.keybinds.items():
-            self.log(f"  {bind['description']} → {action}")
+            self.log(f"  {bind.get('description', action)} -> {action}")
+
+        self.log("Remote output binds:")
+        for action, bind in self.remote_output_binds.items():
+            self.log(f"  {action} -> {self.describe_output_binding(bind)}")
 
     def _on_message(self, ws, message):
         try:
             data = json.loads(message)
-            msg_type = data.get("type", "")
-            msg_text = data.get("message", "")
-            if msg_type == "pong":
-                return  # 静默处理心跳
-            
-            # 处理来自手机的按键事件
-            if msg_type == "key_event":
-                if msg_text == "volume_up":
-                    self.log("[Remote] 收到音量+ -> 模拟按下: ← (Left)")
-                    self.keyboard_sim.press(keyboard.Key.left)
-                    self.keyboard_sim.release(keyboard.Key.left)
-                elif msg_text == "volume_down":
-                    self.log("[Remote] 收到音量- -> 模拟按下: → (Right)")
-                    self.keyboard_sim.press(keyboard.Key.right)
-                    self.keyboard_sim.release(keyboard.Key.right)
+        except json.JSONDecodeError:
+            self.log(f"[Android] {message}")
+            return
+
+        msg_type = data.get("type", "")
+        msg_text = data.get("message", "")
+
+        if msg_type == "pong":
+            return
+
+        if msg_type == "key_event":
+            if msg_text in ("presentation_prev", "volume_up"):
+                self.trigger_remote_output("presentation_prev")
+                return
+            if msg_text in ("presentation_next", "volume_down"):
+                self.trigger_remote_output("presentation_next")
                 return
 
-            self.log(f"[Android] {msg_type}: {msg_text}")
-        except:
-            self.log(f"[Android] {message}")
+        self.log(f"[Android] {msg_type}: {msg_text}")
 
     def _on_error(self, ws, error):
-        self.log(f"WebSocket错误: {error}")
+        self.log(f"WebSocket error: {error}")
 
     def _on_close(self, ws, close_status, close_msg):
         self.connected = False
-        self.log("WebSocket 已断开")
+        self.log("WebSocket disconnected")
 
     def send_command(self, command):
-        """发送指令到 Android"""
         if self.connected and self.ws:
             try:
                 self.ws.send(command)
-                self.log(f">>> 发送: {command}")
-            except Exception as e:
-                self.log(f"发送失败: {e}")
+                self.log(f">>> Sent: {command}")
+            except Exception as exc:
+                self.log(f"Send failed: {exc}")
         else:
-            self.log(f"⚠ 未连接，无法发送: {command}")
+            self.log(f"[Warn] Not connected, cannot send: {command}")
 
-    # ---- 输入监听 ----
+    def describe_output_binding(self, binding):
+        if not isinstance(binding, dict):
+            return "invalid"
+
+        if binding.get("description"):
+            return str(binding["description"])
+
+        binding_type = binding.get("type", "special")
+        if binding_type == "combo":
+            return "+".join(binding.get("keys", []))
+        return str(binding.get("key", ""))
+
+    def resolve_output_key(self, token):
+        normalized = str(token).strip().lower()
+        if not normalized:
+            raise ValueError("empty key token")
+
+        if len(normalized) == 1:
+            return normalized
+
+        key_name = self.SPECIAL_KEY_ALIASES.get(normalized, normalized)
+        if hasattr(keyboard.Key, key_name):
+            return getattr(keyboard.Key, key_name)
+
+        raise ValueError(f"unsupported key token: {token}")
+
+    def press_output_binding(self, binding):
+        if not isinstance(binding, dict):
+            raise ValueError("binding must be an object")
+
+        binding_type = str(binding.get("type", "special")).lower()
+
+        if binding_type == "combo":
+            keys = binding.get("keys", [])
+            resolved_keys = [self.resolve_output_key(item) for item in keys]
+            for item in resolved_keys:
+                self.keyboard_sim.press(item)
+            for item in reversed(resolved_keys):
+                self.keyboard_sim.release(item)
+            return
+
+        key_token = binding.get("key", "")
+        resolved_key = self.resolve_output_key(key_token)
+        self.keyboard_sim.press(resolved_key)
+        self.keyboard_sim.release(resolved_key)
+
+    def trigger_remote_output(self, action_name):
+        binding = self.remote_output_binds.get(action_name)
+        if binding is None:
+            self.log(f"[Warn] No remote output binding configured for {action_name}")
+            return
+
+        try:
+            self.press_output_binding(binding)
+            self.log(f"[Remote] {action_name} -> {self.describe_output_binding(binding)}")
+        except Exception as exc:
+            self.log(f"[Error] Failed to execute {action_name}: {exc}")
 
     def _normalize_key(self, key):
-        """将 pynput 按键对象转换为字符串"""
-        if hasattr(key, 'char') and key.char:
+        if hasattr(key, "char") and key.char:
             return key.char
-        elif hasattr(key, 'vk'):
-            # 特殊按键映射
-            vk = key.vk
-            if vk == 219:  # [
-                return '['
-            elif vk == 221:  # ]
-                return ']'
-        name = str(key).replace("Key.", "").lower()
-        return name
+
+        if hasattr(key, "vk"):
+            if key.vk == 219:
+                return "["
+            if key.vk == 221:
+                return "]"
+
+        return str(key).replace("Key.", "").lower()
 
     def _check_keyboard_bind(self, current_key):
-        """检查当前按键组合是否匹配绑定"""
         for action, bind in self.keybinds.items():
             if bind.get("type") != "keyboard":
                 continue
@@ -213,13 +378,12 @@ class QuaKeController:
             required_mods = set(bind.get("modifiers", []))
             target_key = bind.get("key", "")
 
-            # 检查修饰键
             active_mods = set()
-            if any(k in self.pressed_keys for k in ("ctrl_l", "ctrl_r", "ctrl")):
+            if any(key_name in self.pressed_keys for key_name in ("ctrl_l", "ctrl_r", "ctrl")):
                 active_mods.add("ctrl")
-            if any(k in self.pressed_keys for k in ("shift_l", "shift_r", "shift", "shift_r")):
+            if any(key_name in self.pressed_keys for key_name in ("shift_l", "shift_r", "shift")):
                 active_mods.add("shift")
-            if any(k in self.pressed_keys for k in ("alt_l", "alt_r", "alt")):
+            if any(key_name in self.pressed_keys for key_name in ("alt_l", "alt_r", "alt")):
                 active_mods.add("alt")
 
             if active_mods == required_mods and current_key == target_key:
@@ -228,7 +392,6 @@ class QuaKeController:
         return None
 
     def on_key_press(self, key):
-        """键盘按下事件"""
         key_name = self._normalize_key(key)
         self.pressed_keys.add(key_name)
 
@@ -237,171 +400,180 @@ class QuaKeController:
             self.send_command(action)
 
     def on_key_release(self, key):
-        """键盘释放事件"""
         key_name = self._normalize_key(key)
         self.pressed_keys.discard(key_name)
 
-        # ESC 退出
         if key == keyboard.Key.esc:
-            self.log("ESC 按下，准备退出...")
+            self.log("ESC pressed, exiting...")
             self.running = False
             if self.ws:
                 self.ws.close()
             return False
 
+        return True
+
     def on_mouse_click(self, x, y, button, pressed):
-        """鼠标按键事件"""
         if pressed and button in self.mouse_binds:
-            action = self.mouse_binds[button]
-            self.send_command(action)
+            self.send_command(self.mouse_binds[button])
 
     def start_listeners(self):
-        """启动键盘和鼠标监听"""
-        # 键盘监听
         kb_listener = keyboard.Listener(
             on_press=self.on_key_press,
-            on_release=self.on_key_release
+            on_release=self.on_key_release,
         )
         kb_listener.daemon = True
         kb_listener.start()
 
-        # 鼠标监听（仅在有鼠标绑定时）
         if self.mouse_binds:
             ms_listener = mouse.Listener(on_click=self.on_mouse_click)
             ms_listener.daemon = True
             ms_listener.start()
-            self.log("鼠标侧键监听已启动")
+            self.log("Mouse side-button listener started")
 
-        self.log("键盘监听已启动")
+        self.log("Keyboard listener started")
         return kb_listener
 
-    # ---- 工具 ----
-
     def log(self, message):
-        """带时间戳的日志输出"""
-        ts = datetime.now().strftime("%H:%M:%S")
-        print(f"[{ts}] {message}")
+        timestamp = datetime.now().strftime("%H:%M:%S")
+        print(f"[{timestamp}] {message}", flush=True)
+
+    def print_banner(self):
+        print()
+        print("=" * 54)
+        print("  QuaKeHelper PC Controller v1.1")
+        print("=" * 54)
+        print(f"  Target device: {self.host}:{self.port}")
+        print(f"  Config file:   {self.config_file}")
+        print("  Local input binds:")
+        for action, bind in self.keybinds.items():
+            print(f"    {bind.get('description', action):24s} -> {action}")
+        print("  Remote output binds:")
+        for action, bind in self.remote_output_binds.items():
+            print(f"    {action:24s} -> {self.describe_output_binding(bind)}")
+        print("  Press ESC to exit")
+        print("=" * 54)
+        print()
 
     def run(self):
-        """启动控制器"""
         self.print_banner()
-
-        # 启动键盘/鼠标监听
         listener = self.start_listeners()
 
-        # 在后台线程中连接 WebSocket
         ws_thread = threading.Thread(target=self.connect, daemon=True)
         ws_thread.start()
 
-        # 主线程等待退出
         try:
             while self.running:
                 time.sleep(0.1)
         except KeyboardInterrupt:
-            self.log("\n收到 Ctrl+C，正在退出...")
+            self.log("Ctrl+C received, exiting...")
 
         self.running = False
         if self.ws:
             self.ws.close()
-        self.log("已退出 ✓")
-
-    def print_banner(self):
-        """打印启动横幅"""
-        print()
-        print("=" * 50)
-        print("  ⚡ QuaKeHelper PC Controller v1.0")
-        print("=" * 50)
-        print(f"  目标设备: {self.host}:{self.port}")
-        print(f"  快捷键绑定:")
-        for action, bind in self.keybinds.items():
-            print(f"    {bind['description']:20s} → {action}")
-        print(f"  按 ESC 退出")
-        print("=" * 50)
-        print()
+        self.log("Exited [OK]")
+        return listener
 
 
 def interactive_rebind(controller):
-    """交互式改绑快捷键"""
-    print("\n=== 快捷键改绑 ===")
-    print("当前绑定:")
-    for i, (action, bind) in enumerate(controller.keybinds.items()):
-        print(f"  {i+1}. {action}: {bind['description']}")
+    print("\n=== Local input rebind ===")
+    print("Current binds:")
+    actions = list(controller.keybinds.keys())
+    for index, action in enumerate(actions, start=1):
+        bind = controller.keybinds[action]
+        print(f"  {index}. {action}: {bind.get('description', action)}")
 
-    print("\n选择要修改的绑定 (输入数字), 或 'q' 退出:")
+    print("\nChoose a bind to change (number), or 'q' to quit:")
     choice = input("> ").strip()
 
-    if choice.lower() == 'q':
+    if choice.lower() == "q":
         return
 
     try:
-        idx = int(choice) - 1
-        actions = list(controller.keybinds.keys())
-        if 0 <= idx < len(actions):
-            action = actions[idx]
-            print(f"\n修改 '{action}' 的绑定")
-            print("绑定类型: 1=键盘组合  2=鼠标侧键")
-            bind_type = input("> ").strip()
-
-            if bind_type == "1":
-                print("输入修饰键 (逗号分隔, 如 ctrl,shift):")
-                mods = [m.strip().lower() for m in input("> ").split(",")]
-                print("输入主键 (如 [ 或 ] 或 a):")
-                key = input("> ").strip()
-                desc = "+".join([m.capitalize() for m in mods]) + "+" + key
-
-                controller.keybinds[action] = {
-                    "type": "keyboard",
-                    "modifiers": mods,
-                    "key": key,
-                    "description": desc
-                }
-                print(f"✓ 已绑定: {desc} → {action}")
-
-            elif bind_type == "2":
-                print("选择鼠标按键: 1=侧键1(后退)  2=侧键2(前进)")
-                btn = input("> ").strip()
-                btn_name = "xbutton1" if btn == "1" else "xbutton2"
-                desc = "Mouse " + ("Back" if btn == "1" else "Forward")
-
-                controller.keybinds[action] = {
-                    "type": "mouse",
-                    "button": btn_name,
-                    "description": desc
-                }
-                print(f"✓ 已绑定: {desc} → {action}")
-
-            controller.save_keybinds()
-            controller._parse_mouse_binds()
-
+        selected_index = int(choice) - 1
+        action = actions[selected_index]
     except (ValueError, IndexError):
-        print("无效输入")
+        print("Invalid input")
+        return
+
+    print(f"\nEditing '{action}'")
+    print("Bind type: 1=keyboard combo  2=mouse side button")
+    bind_type = input("> ").strip()
+
+    if bind_type == "1":
+        print("Enter modifiers (comma separated, for example ctrl,shift):")
+        raw_mods = input("> ").strip()
+        modifiers = [item.strip().lower() for item in raw_mods.split(",") if item.strip()]
+        print("Enter main key (for example [ or ] or a):")
+        key_name = input("> ").strip()
+        description = "+".join([item.capitalize() for item in modifiers] + [key_name])
+        controller.keybinds[action] = {
+            "type": "keyboard",
+            "modifiers": modifiers,
+            "key": key_name,
+            "description": description,
+        }
+        print(f"[OK] Bound: {description} -> {action}")
+    elif bind_type == "2":
+        print("Choose mouse button: 1=side button 1(back)  2=side button 2(forward)")
+        button_choice = input("> ").strip()
+        if button_choice == "1":
+            button_name = "xbutton1"
+            description = "Mouse Back"
+        else:
+            button_name = "xbutton2"
+            description = "Mouse Forward"
+
+        controller.keybinds[action] = {
+            "type": "mouse",
+            "button": button_name,
+            "description": description,
+        }
+        print(f"[OK] Bound: {description} -> {action}")
+    else:
+        print("Invalid bind type")
+        return
+
+    controller._parse_mouse_binds()
+    controller.save_config()
 
 
 def main():
+    bootstrap_parser = argparse.ArgumentParser(add_help=False)
+    bootstrap_parser.add_argument("--config", default=DEFAULT_CONFIG_FILE)
+    bootstrap_parser.add_argument("--print-connection", action="store_true")
+    bootstrap_args, remaining = bootstrap_parser.parse_known_args()
+
+    config_file = os.path.abspath(bootstrap_args.config)
+    config_host, config_port = get_connection_settings(config_file)
+
+    if bootstrap_args.print_connection:
+        print(f"{config_host}|{config_port}")
+        return
+
     parser = argparse.ArgumentParser(
-        description="QuaKeHelper PC Controller - 通过快捷键远程控制 Android 手势",
+        description="QuaKeHelper PC Controller - send swipes to Android and receive presentation actions",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
-示例:
+Examples:
+    python controller.py
     python controller.py --host 192.168.1.100
     python controller.py --host 192.168.1.100 --port 8765
-    python controller.py --host 192.168.1.100 --rebind
-        """
+    python controller.py --rebind
+        """,
+        parents=[bootstrap_parser],
     )
 
-    parser.add_argument("--host", required=True, help="Android 设备 IP 地址")
-    parser.add_argument("--port", type=int, default=8765, help="WebSocket 端口 (默认: 8765)")
-    parser.add_argument("--rebind", action="store_true", help="进入改绑模式")
-    parser.add_argument("--config", default=None, help="快捷键配置文件路径")
-
-    args = parser.parse_args()
+    parser.add_argument("--host", default=config_host, help="Android device host")
+    parser.add_argument("--port", type=int, default=config_port, help="WebSocket port")
+    parser.add_argument("--rebind", action="store_true", help="Edit local input binds")
+    args = parser.parse_args(remaining)
 
     controller = QuaKeController(args.host, args.port, args.config)
 
     if args.rebind:
         interactive_rebind(controller)
-        print("\n是否继续运行? (y/n)")
-        if input("> ").strip().lower() != 'y':
+        print("\nContinue running after rebind? (y/n)")
+        if input("> ").strip().lower() != "y":
             return
 
     controller.run()

@@ -1,29 +1,32 @@
 @echo off
+setlocal
 echo ========================================
 echo   QuaKeHelper PC Controller
 echo ========================================
 echo.
 
 if "%1"=="" (
-    echo 用法: start.bat ^<手机IP地址^> [端口]
-    echo 示例: start.bat 192.168.1.100
-    echo       start.bat 192.168.1.100 8765
-    echo.
-    set /p HOST="请输入手机 IP 地址: "
+    set HOST_ARG=
 ) else (
-    set HOST=%1
+    set HOST_ARG=--host %1
 )
 
 if "%2"=="" (
-    set PORT=8765
+    set PORT_ARG=
 ) else (
-    set PORT=%2
+    set PORT_ARG=--port %2
 )
 
-echo 连接到: %HOST%:%PORT%
-echo.
+call "%~dp0ensure_env.bat"
+if %errorlevel% neq 0 (
+    echo [Error] Environment setup failed.
+    pause
+    exit /b 1
+)
 
 cd /d "%~dp0"
-.\venv\Scripts\python.exe controller.py --host %HOST% --port %PORT%
+echo Using controller_config.json defaults. Pass args to override.
+echo.
+"%PC_PYTHON%" controller.py %HOST_ARG% %PORT_ARG%
 
 pause

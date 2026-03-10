@@ -19,6 +19,9 @@ public class AppConfig {
     private static final String KEY_MOUSE_FLICK_THRESHOLD = "mouse_flick_threshold";
     private static final String KEY_MOUSE_FLICK_WINDOW_MS = "mouse_flick_window_ms";
     private static final String KEY_MOUSE_GESTURE_COOLDOWN_MS = "mouse_gesture_cooldown_ms";
+    private static final String KEY_MEDIA_MENU_ORDER_REVERSED = "media_menu_order_reversed";
+    private static final String KEY_VOLUME_ORDER_REVERSED = "volume_order_reversed";
+    private static final String KEY_VOLUME_KEYS_CONTROL_SWIPE = "volume_keys_control_swipe";
 
     // 网络参数
     private static final String KEY_WS_PORT = "ws_port";
@@ -33,6 +36,13 @@ public class AppConfig {
     public static final int DEFAULT_MOUSE_FLICK_THRESHOLD = 180; // px
     public static final int DEFAULT_MOUSE_FLICK_WINDOW_MS = 220; // ms
     public static final int DEFAULT_MOUSE_GESTURE_COOLDOWN_MS = 650; // ms
+    // 默认按用户最新确认的手感：
+    // MENU = 上滑/上一页，MEDIA_PLAY_PAUSE = 下滑/下一页
+    public static final boolean DEFAULT_MEDIA_MENU_ORDER_REVERSED = false;
+    // 默认保持传统语义：音量+ = 上/上一页，音量- = 下/下一页
+    public static final boolean DEFAULT_VOLUME_ORDER_REVERSED = false;
+    // 默认仍由媒体键承担滑动，音量键承担 PPT/电脑控制
+    public static final boolean DEFAULT_VOLUME_KEYS_CONTROL_SWIPE = false;
 
     private final SharedPreferences prefs;
 
@@ -119,6 +129,30 @@ public class AppConfig {
 
     public void setMouseGestureCooldownMs(int cooldownMs) {
         prefs.edit().putInt(KEY_MOUSE_GESTURE_COOLDOWN_MS, cooldownMs).apply();
+    }
+
+    public boolean isMediaMenuOrderReversed() {
+        return prefs.getBoolean(KEY_MEDIA_MENU_ORDER_REVERSED, DEFAULT_MEDIA_MENU_ORDER_REVERSED);
+    }
+
+    public void setMediaMenuOrderReversed(boolean reversed) {
+        prefs.edit().putBoolean(KEY_MEDIA_MENU_ORDER_REVERSED, reversed).apply();
+    }
+
+    public boolean isVolumeOrderReversed() {
+        return prefs.getBoolean(KEY_VOLUME_ORDER_REVERSED, DEFAULT_VOLUME_ORDER_REVERSED);
+    }
+
+    public void setVolumeOrderReversed(boolean reversed) {
+        prefs.edit().putBoolean(KEY_VOLUME_ORDER_REVERSED, reversed).apply();
+    }
+
+    public boolean isVolumeKeysControlSwipe() {
+        return prefs.getBoolean(KEY_VOLUME_KEYS_CONTROL_SWIPE, DEFAULT_VOLUME_KEYS_CONTROL_SWIPE);
+    }
+
+    public void setVolumeKeysControlSwipe(boolean enabled) {
+        prefs.edit().putBoolean(KEY_VOLUME_KEYS_CONTROL_SWIPE, enabled).apply();
     }
 
     // WebSocket Port

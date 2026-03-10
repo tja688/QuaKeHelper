@@ -42,7 +42,7 @@ public class MainActivity extends AppCompatActivity implements
     // Status views
     private View dotAccessibility, dotForeground, dotWebSocket, dotMouseGesture;
     private TextView tvAccessibilityStatus, tvForegroundStatus, tvWebSocketStatus, tvMouseGestureStatus;
-    private TextView tvDeviceIp;
+    private TextView tvDeviceIp, tvKeyRoutingSummary;
 
     // Buttons
     private MaterialButton btnEnableAccessibility;
@@ -50,6 +50,7 @@ public class MainActivity extends AppCompatActivity implements
     private MaterialButton btnBatteryOptimize;
     private MaterialButton btnTestSwipeUp, btnTestSwipeDown;
     private MaterialButton btnEnableMouseGesture, btnDisableMouseGesture;
+    private MaterialButton btnToggleKeyGroupRoles, btnToggleMediaMenuOrder, btnToggleVolumeOrder;
     private MaterialButton btnSaveConfig, btnClearLog;
 
     // Config inputs
@@ -131,6 +132,7 @@ public class MainActivity extends AppCompatActivity implements
         tvWebSocketStatus = findViewById(R.id.tvWebSocketStatus);
         tvMouseGestureStatus = findViewById(R.id.tvMouseGestureStatus);
         tvDeviceIp = findViewById(R.id.tvDeviceIp);
+        tvKeyRoutingSummary = findViewById(R.id.tvKeyRoutingSummary);
 
         // Buttons
         btnEnableAccessibility = findViewById(R.id.btnEnableAccessibility);
@@ -141,6 +143,9 @@ public class MainActivity extends AppCompatActivity implements
         btnTestSwipeDown = findViewById(R.id.btnTestSwipeDown);
         btnEnableMouseGesture = findViewById(R.id.btnEnableMouseGesture);
         btnDisableMouseGesture = findViewById(R.id.btnDisableMouseGesture);
+        btnToggleKeyGroupRoles = findViewById(R.id.btnToggleKeyGroupRoles);
+        btnToggleMediaMenuOrder = findViewById(R.id.btnToggleMediaMenuOrder);
+        btnToggleVolumeOrder = findViewById(R.id.btnToggleVolumeOrder);
         btnSaveConfig = findViewById(R.id.btnSaveConfig);
         btnClearLog = findViewById(R.id.btnClearLog);
 
@@ -166,6 +171,7 @@ public class MainActivity extends AppCompatActivity implements
                 GestureAccessibilityService.isLegacyMouseGestureMappingTemporarilyDisabled();
         etMouseThreshold.setEnabled(!legacyMouseMappingDisabled);
         etMouseWindow.setEnabled(!legacyMouseMappingDisabled);
+        refreshKeyRoutingConfigUi();
     }
 
     private void setupListeners() {
@@ -222,6 +228,36 @@ public class MainActivity extends AppCompatActivity implements
 
         btnDisableMouseGesture.setOnClickListener(v -> {
             setMouseGestureMode(false);
+        });
+
+        btnToggleKeyGroupRoles.setOnClickListener(v -> {
+            boolean target = !config.isVolumeKeysControlSwipe();
+            config.setVolumeKeysControlSwipe(target);
+            appendLog(target
+                    ? "[按键映射] 已切换为 音量键=滑动，媒体键=PPT/电脑控制"
+                    : "[按键映射] 已切换为 媒体键=滑动，音量键=PPT/电脑控制");
+            refreshKeyRoutingConfigUi();
+            refreshForegroundNotification();
+        });
+
+        btnToggleMediaMenuOrder.setOnClickListener(v -> {
+            boolean reversed = !config.isMediaMenuOrderReversed();
+            config.setMediaMenuOrderReversed(reversed);
+            appendLog(reversed
+                    ? "[按键映射] 媒体键顺序已反转：MEDIA=上/上一页，MENU=下/下一页"
+                    : "[按键映射] 媒体键顺序已设为默认：MENU=上/上一页，MEDIA=下/下一页");
+            refreshKeyRoutingConfigUi();
+            refreshForegroundNotification();
+        });
+
+        btnToggleVolumeOrder.setOnClickListener(v -> {
+            boolean reversed = !config.isVolumeOrderReversed();
+            config.setVolumeOrderReversed(reversed);
+            appendLog(reversed
+                    ? "[按键映射] 音量键顺序已反转：音量+=下/下一页，音量-=上/上一页"
+                    : "[按键映射] 音量键顺序已设为默认：音量+=上/上一页，音量-=下/下一页");
+            refreshKeyRoutingConfigUi();
+            refreshForegroundNotification();
         });
 
         // 保存配置
@@ -302,6 +338,7 @@ public class MainActivity extends AppCompatActivity implements
         // 更新按钮状态
         btnStartService.setEnabled(!foregroundOn);
         btnStopService.setEnabled(foregroundOn);
+        refreshKeyRoutingConfigUi();
     }
 
     private void updateStatusUI(View dot, TextView text, boolean enabled,
@@ -331,6 +368,46 @@ public class MainActivity extends AppCompatActivity implements
                 getString(R.string.status_enabled), getString(R.string.status_disabled));
         btnEnableMouseGesture.setEnabled(accessibilityOn && !mouseGestureOn);
         btnDisableMouseGesture.setEnabled(accessibilityOn && mouseGestureOn);
+    }
+
+    private void refreshKeyRoutingConfigUi() {
+        if (tvKeyRoutingSummary == null) {
+            return;
+        }
+
+        boolean volumeControlsSwipe = config.isVolumeKeysControlSwipe();
+        boolean mediaMenuReversed = config.isMediaMenuOrderReversed();
+        boolean volumeReversed = config.isVolumeOrderReversed();
+
+        String mediaPositive = mediaMenuReversed ? "MEDIA_PLAY_PAUSE" : "MENU";
+        String mediaNegative = mediaMenuReversed ? "MENU" : "MEDIA_PLAY_PAUSE";
+        String volumePositive = volumeReversed ? "音量-" : "音量+";
+        String volumeNegative = volumeReversed ? "音量+" : "音量-";
+
+        String swipeGroup = volumeControlsSwipe ? "音量键组" : "媒体键组";
+        String remoteGroup = volumeControlsSwipe ? "媒体键组" : "音量键组";
+        String swipePositive = volumeControlsSwipe ? volumePositive : mediaPositive;
+        String swipeNegative = volumeControlsSwipe ? volumeNegative : mediaNegative;
+        String remotePositive = volumeControlsSwipe ? mediaPositive : volumePositive;
+        String remoteNegative = volumeControlsSwipe ? mediaNegative : volumeNegative;
+
+        tvKeyRoutingSummary.setText(
+                "当前职责: " + swipeGroup + " 负责滑动，" + remoteGroup + " 负责 PPT/电脑控制\n"
+                        + "滑动映射: " + swipePositive + " = 上滑，" + swipeNegative + " = 下滑\n"
+                        + "电脑映射: " + remotePositive + " = 上一页/左方向，"
+                        + remoteNegative + " = 下一页/右方向");
+
+        btnToggleKeyGroupRoles.setText(volumeControlsSwipe
+                ? "当前: 音量键=滑动，媒体键=PPT，点此切回默认"
+                : "当前: 媒体键=滑动，音量键=PPT，点此切换");
+
+        btnToggleMediaMenuOrder.setText(mediaMenuReversed
+                ? "媒体键顺序: MEDIA=上/上一页，MENU=下/下一页"
+                : "媒体键顺序: MENU=上/上一页，MEDIA=下/下一页");
+
+        btnToggleVolumeOrder.setText(volumeReversed
+                ? "音量键顺序: 音量+=下/下一页，音量-=上/上一页"
+                : "音量键顺序: 音量+=上/上一页，音量-=下/下一页");
     }
 
     private void requestNotificationPermission() {

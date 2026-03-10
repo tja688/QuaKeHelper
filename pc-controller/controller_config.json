@@ -1,0 +1,38 @@
+{
+  "connection": {
+    "host": "127.0.0.1",
+    "port": 8765
+  },
+  "local_input_binds": {
+    "swipe_up": {
+      "type": "keyboard",
+      "modifiers": [
+        "ctrl",
+        "shift"
+      ],
+      "key": "[",
+      "description": "Ctrl+Shift+["
+    },
+    "swipe_down": {
+      "type": "keyboard",
+      "modifiers": [
+        "ctrl",
+        "shift"
+      ],
+      "key": "]",
+      "description": "Ctrl+Shift+]"
+    }
+  },
+  "remote_output_binds": {
+    "presentation_prev": {
+      "type": "special",
+      "key": "left",
+      "description": "Left Arrow"
+    },
+    "presentation_next": {
+      "type": "special",
+      "key": "right",
+      "description": "Right Arrow"
+    }
+  }
+}
