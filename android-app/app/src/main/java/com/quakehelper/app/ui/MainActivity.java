@@ -162,6 +162,10 @@ public class MainActivity extends AppCompatActivity implements
         etWsPort.setText(String.valueOf(config.getWsPort()));
         etMouseThreshold.setText(String.valueOf(config.getMouseFlickThreshold()));
         etMouseWindow.setText(String.valueOf(config.getMouseFlickWindowMs()));
+        boolean legacyMouseMappingDisabled =
+                GestureAccessibilityService.isLegacyMouseGestureMappingTemporarilyDisabled();
+        etMouseThreshold.setEnabled(!legacyMouseMappingDisabled);
+        etMouseWindow.setEnabled(!legacyMouseMappingDisabled);
     }
 
     private void setupListeners() {
@@ -289,8 +293,7 @@ public class MainActivity extends AppCompatActivity implements
                 getString(R.string.status_enabled), getString(R.string.status_disabled));
         updateStatusUI(dotForeground, tvForegroundStatus, foregroundOn,
                 getString(R.string.status_enabled), getString(R.string.status_disabled));
-        updateStatusUI(dotMouseGesture, tvMouseGestureStatus, mouseGestureOn,
-                getString(R.string.status_enabled), getString(R.string.status_disabled));
+        updateMouseGestureUi(accessibilityOn, mouseGestureOn);
 
         // 更新 IP
         String ip = WebSocketService.getLocalIpAddress();
@@ -299,8 +302,6 @@ public class MainActivity extends AppCompatActivity implements
         // 更新按钮状态
         btnStartService.setEnabled(!foregroundOn);
         btnStopService.setEnabled(foregroundOn);
-        btnEnableMouseGesture.setEnabled(accessibilityOn && !mouseGestureOn);
-        btnDisableMouseGesture.setEnabled(accessibilityOn && mouseGestureOn);
     }
 
     private void updateStatusUI(View dot, TextView text, boolean enabled,
@@ -314,6 +315,22 @@ public class MainActivity extends AppCompatActivity implements
             text.setText(disabledText);
             text.setTextColor(ContextCompat.getColor(this, R.color.status_red));
         }
+    }
+
+    private void updateMouseGestureUi(boolean accessibilityOn, boolean mouseGestureOn) {
+        if (GestureAccessibilityService.isLegacyMouseGestureMappingTemporarilyDisabled()) {
+            dotMouseGesture.setBackgroundResource(R.drawable.status_dot_red);
+            tvMouseGestureStatus.setText(R.string.status_temporarily_disabled);
+            tvMouseGestureStatus.setTextColor(ContextCompat.getColor(this, R.color.status_red));
+            btnEnableMouseGesture.setEnabled(false);
+            btnDisableMouseGesture.setEnabled(false);
+            return;
+        }
+
+        updateStatusUI(dotMouseGesture, tvMouseGestureStatus, mouseGestureOn,
+                getString(R.string.status_enabled), getString(R.string.status_disabled));
+        btnEnableMouseGesture.setEnabled(accessibilityOn && !mouseGestureOn);
+        btnDisableMouseGesture.setEnabled(accessibilityOn && mouseGestureOn);
     }
 
     private void requestNotificationPermission() {
@@ -368,10 +385,7 @@ public class MainActivity extends AppCompatActivity implements
                             getString(R.string.status_connected), getString(R.string.status_disconnected));
                     break;
                 case EventBus.STATUS_MOUSE_GESTURE:
-                    updateStatusUI(dotMouseGesture, tvMouseGestureStatus, enabled,
-                            getString(R.string.status_enabled), getString(R.string.status_disabled));
-                    btnEnableMouseGesture.setEnabled(GestureAccessibilityService.isRunning() && !enabled);
-                    btnDisableMouseGesture.setEnabled(GestureAccessibilityService.isRunning() && enabled);
+                    updateMouseGestureUi(GestureAccessibilityService.isRunning(), enabled);
                     refreshForegroundNotification();
                     break;
             }

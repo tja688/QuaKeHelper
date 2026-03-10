@@ -1,0 +1,794 @@
+@import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap');
+
+/* ===========================================
+   CSS VARIABLES
+   =========================================== */
+:root {
+  --background-color: #0b1120;
+  --section-divider-bg: #070d1a;
+
+  --heading-font: "Exo 2", "Noto Sans SC", Helvetica, sans-serif;
+  --body-font: "Noto Sans SC", Helvetica, sans-serif;
+  --base-font-size: 32px;
+  --text-size: 16pt;
+  --h1-size: 48pt;
+  --h2-size: 32pt;
+  --h3-size: 20pt;
+  --footnote-size: 11pt;
+
+  /* Color Palette - cyberpunk-academic */
+  --accent: #38bdf8;           /* sky-400 */
+  --accent-glow: rgba(56, 189, 248, 0.25);
+  --accent-2: #a78bfa;         /* violet-400 */
+  --accent-3: #34d399;         /* emerald-400 */
+  --accent-warm: #fb923c;      /* orange-400 */
+  --danger: #f87171;           /* red-400 */
+
+  --primary-color: #38bdf8;
+  --secondary-color: #a78bfa;
+  --text-color: #e2e8f0;
+  --muted-color: #94a3b8;
+  --heading-color: #f1f5f9;
+  --line-color: rgba(56, 189, 248, 0.3);
+
+  --card-bg: rgba(15, 23, 42, 0.7);
+  --card-border: rgba(56, 189, 248, 0.15);
+  --card-bg-light: rgba(30, 41, 59, 0.6);
+
+  --slide-padding: 60px;
+  --slide-padding-top: 50px;
+  --content-gap: 28px;
+  --box-radius: 12px;
+}
+
+/* ===========================================
+   KEYFRAME ANIMATIONS
+   =========================================== */
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInLeft {
+  from { opacity: 0; transform: translateX(-50px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes fadeInRight {
+  from { opacity: 0; transform: translateX(50px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideInDown {
+  from { opacity: 0; transform: translateY(-30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 15px var(--accent-glow), 0 0 30px rgba(56,189,248,0.08); }
+  50%      { box-shadow: 0 0 25px var(--accent-glow), 0 0 50px rgba(56,189,248,0.15); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+@keyframes borderGlow {
+  0%, 100% { border-color: rgba(56,189,248,0.2); }
+  50%      { border-color: rgba(56,189,248,0.5); }
+}
+
+@keyframes floatY {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+
+/* ===========================================
+   BASE STYLES
+   =========================================== */
+
+.reveal {
+  font-family: var(--body-font);
+  font-size: var(--base-font-size);
+}
+
+.reveal strong,
+.reveal b {
+  font-weight: bold;
+  color: var(--accent);
+}
+
+.reveal-viewport {
+  background: var(--background-color);
+  background-image:
+    radial-gradient(ellipse at 20% 50%, rgba(56,189,248,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(167,139,250,0.05) 0%, transparent 60%);
+}
+
+.reveal-viewport.is-section-divider .slide-background.present {
+  background-color: var(--section-divider-bg) !important;
+}
+
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4,
+.reveal h5,
+.reveal h6 {
+  font-family: var(--heading-font);
+  text-transform: none;
+  color: var(--heading-color);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.reveal h2 {
+  font-size: var(--h2-size);
+  margin-bottom: 0;
+  background: linear-gradient(135deg, #f1f5f9 30%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.reveal h3 {
+  font-size: var(--h3-size);
+}
+
+.reveal p,
+.reveal li,
+.reveal td,
+.reveal th,
+.reveal blockquote {
+  font-size: var(--text-size);
+  color: var(--text-color);
+  line-height: 1.65;
+}
+
+/* ===========================================
+   LISTS
+   =========================================== */
+
+.reveal ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 12px 0;
+}
+
+.reveal ul li {
+  position: relative;
+  padding-left: 24px;
+  margin-bottom: 8px;
+}
+
+.reveal ul li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.65em;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--accent-glow);
+}
+
+.reveal ul ul li::before {
+  background: var(--muted-color);
+  width: 5px;
+  height: 5px;
+  box-shadow: none;
+}
+
+.reveal blockquote p {
+  font-size: inherit;
+}
+
+/* ===========================================
+   SLIDE LAYOUT
+   =========================================== */
+
+.reveal .slides section {
+  height: 100%;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: var(--slide-padding-top) var(--slide-padding) 40px var(--slide-padding) !important;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.reveal .slides section.stack {
+  padding: 0 !important;
+}
+
+.reveal .slides section > .content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 10px;
+  text-align: left;
+}
+
+.reveal .slides section > .footnote {
+  position: absolute;
+  bottom: 15px;
+  left: var(--slide-padding);
+  right: var(--slide-padding);
+  font-size: var(--footnote-size);
+  color: var(--muted-color);
+}
+
+/* Slide top accent bar */
+.reveal .slides section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+  opacity: 0.7;
+}
+
+/* ===========================================
+   SECTION DIVIDERS
+   =========================================== */
+
+.reveal .slides section.section-divider {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgba(56,189,248,0.08) 0%, transparent 70%);
+}
+
+.reveal .slides section.section-divider::before {
+  display: none;
+}
+
+.reveal .slides section.section-divider h1 {
+  font-size: 52pt;
+  text-align: center;
+  background: linear-gradient(135deg, #ffffff 0%, var(--accent) 60%, var(--accent-2) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.04em;
+  animation: fadeInUp 0.8s ease-out;
+}
+
+.reveal .slides section.section-divider p {
+  font-size: 20pt;
+  color: var(--muted-color);
+  animation: fadeInUp 0.8s ease-out 0.2s both;
+}
+
+/* ===========================================
+   TEXT SIZE UTILITIES
+   =========================================== */
+
+.text-lg  { font-size: 18pt !important; }
+.text-xl  { font-size: 20pt !important; }
+.text-2xl { font-size: 24pt !important; }
+.text-3xl { font-size: 28pt !important; }
+.text-4xl { font-size: 32pt !important; }
+
+.text-muted { color: var(--muted-color) !important; }
+.text-center { text-align: center !important; }
+.text-uppercase { text-transform: uppercase; letter-spacing: 0.1em; }
+.font-light { font-weight: 300; }
+.font-bold { font-weight: 600; }
+
+/* ===========================================
+   CARD COMPONENTS - VARIED & ANIMATED
+   =========================================== */
+
+/* --- Base card --- */
+.info-card,
+.flow-step,
+.mode-card,
+.pill-card,
+.action-card {
+  background: var(--card-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--box-radius);
+  padding: 22px 24px;
+  border: 1px solid var(--card-border);
+  box-sizing: border-box;
+  transition: transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94),
+              box-shadow 0.35s ease,
+              border-color 0.35s ease;
+}
+
+.info-card:hover,
+.flow-step:hover,
+.mode-card:hover,
+.action-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.3), 0 0 20px var(--accent-glow);
+  border-color: rgba(56,189,248,0.35);
+}
+
+/* Card text colors - light on dark */
+.info-card h3,
+.mode-card h3,
+.action-card h3 {
+  color: var(--accent);
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.flow-step p {
+  color: var(--text-color);
+}
+
+.info-card li,
+.mode-card li,
+.action-card li {
+  color: var(--text-color);
+}
+
+.info-card ul li::before,
+.mode-card ul li::before,
+.action-card ul li::before {
+  background: var(--accent);
+}
+
+/* --- Highlight-box (tip / key info) --- */
+.highlight-box {
+  background: linear-gradient(135deg, rgba(56,189,248,0.12) 0%, rgba(167,139,250,0.08) 100%);
+  border: 1px solid rgba(56,189,248,0.25);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--box-radius);
+  padding: 18px 24px;
+  box-sizing: border-box;
+  margin-top: 18px;
+}
+
+.highlight-box p {
+  color: var(--text-color);
+}
+
+/* --- Pain / Gain card variants --- */
+.pain-card {
+  border-top: none;
+  border-left: 4px solid var(--danger);
+  background: linear-gradient(135deg, rgba(248,113,113,0.08) 0%, var(--card-bg) 40%);
+}
+
+.pain-card h3 {
+  color: var(--danger) !important;
+}
+
+.gain-card {
+  border-top: none;
+  border-left: 4px solid var(--accent-3);
+  background: linear-gradient(135deg, rgba(52,211,153,0.08) 0%, var(--card-bg) 40%);
+}
+
+.gain-card h3 {
+  color: var(--accent-3) !important;
+}
+
+/* --- Flow step (step cards) --- */
+.flow-step {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 130px;
+  position: relative;
+  overflow: hidden;
+}
+
+.flow-step::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.flow-step:hover::after {
+  opacity: 1;
+}
+
+.step-index {
+  font-size: 13pt !important;
+  font-weight: 700;
+  color: var(--accent) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 10px;
+}
+
+/* --- Pill card (tags) --- */
+.pill-card {
+  background: linear-gradient(135deg, rgba(56,189,248,0.1) 0%, rgba(167,139,250,0.08) 100%);
+  border: 1px solid rgba(56,189,248,0.25);
+  text-align: center;
+  border-radius: 50px;
+  padding: 14px 20px;
+  transition: all 0.3s ease;
+}
+
+.pill-card:hover {
+  background: linear-gradient(135deg, rgba(56,189,248,0.2) 0%, rgba(167,139,250,0.15) 100%);
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 8px 25px rgba(56,189,248,0.15);
+}
+
+.pill-card p {
+  color: var(--text-color);
+  font-weight: 500;
+}
+
+/* --- Action card (Apply/Revert) --- */
+.action-card {
+  border-left: 5px solid var(--accent-2);
+  background: linear-gradient(135deg, rgba(167,139,250,0.06) 0%, var(--card-bg) 60%);
+}
+
+.action-card h3 {
+  color: var(--accent-2) !important;
+}
+
+/* --- Mode card (edit modes) --- */
+.mode-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.mode-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+.mode-card h3 {
+  margin-bottom: 10px;
+}
+
+/* --- Edit modes layout --- */
+#edit-modes .edit-modes-content {
+  gap: 18px;
+}
+
+#edit-modes .edit-modes-grid,
+#edit-modes .edit-modes-image-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+#edit-modes .edit-modes-image-grid {
+  flex: 1;
+  min-height: 0;
+}
+
+#edit-modes .mode-image-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+#edit-modes .mode-image {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid var(--card-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
+}
+
+#edit-modes .mode-image:hover {
+  transform: scale(1.03);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), 0 0 20px var(--accent-glow);
+}
+
+/* ===========================================
+   FRAGMENT ANIMATION CLASSES (Reveal.js)
+   =========================================== */
+
+/* Cards animate on slide entry */
+.present .info-card,
+.present .flow-step,
+.present .mode-card,
+.present .action-card,
+.present .pill-card {
+  animation: fadeInUp 0.6s cubic-bezier(0.25,0.46,0.45,0.94) both;
+}
+
+.present .highlight-box {
+  animation: fadeInUp 0.5s ease-out 0.4s both;
+}
+
+/* Stagger card animations */
+.present .card-grid > :nth-child(1),
+.present .edit-modes-grid > :nth-child(1),
+.present .pill-grid > :nth-child(1) { animation-delay: 0.1s; }
+.present .card-grid > :nth-child(2),
+.present .edit-modes-grid > :nth-child(2),
+.present .pill-grid > :nth-child(2) { animation-delay: 0.25s; }
+.present .card-grid > :nth-child(3),
+.present .pill-grid > :nth-child(3) { animation-delay: 0.4s; }
+.present .card-grid > :nth-child(4),
+.present .pill-grid > :nth-child(4) { animation-delay: 0.55s; }
+
+.present .flow-grid > :nth-child(1) { animation-delay: 0.15s; }
+.present .flow-grid > :nth-child(2) { animation-delay: 0.35s; }
+.present .flow-grid > :nth-child(3) { animation-delay: 0.55s; }
+
+/* Heading animation */
+.present > h2 {
+  animation: slideInDown 0.5s ease-out both;
+}
+
+/* Image entrance */
+.present .edit-modes-image-grid {
+  animation: fadeInUp 0.6s ease-out 0.3s both;
+}
+
+/* ===========================================
+   BLOCKQUOTES
+   =========================================== */
+
+.reveal blockquote {
+  border-left: 4px solid var(--accent);
+  padding-left: 20px;
+  margin: 20px 0;
+  font-style: italic;
+  background: none;
+  box-shadow: none;
+  width: 100%;
+  max-width: none;
+}
+
+.reveal blockquote cite {
+  display: block;
+  margin-top: 10px;
+  font-style: normal;
+  color: var(--muted-color);
+}
+
+/* ===========================================
+   CODE BLOCKS
+   =========================================== */
+
+.reveal pre {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  width: 100%;
+  max-width: 100%;
+}
+
+.reveal code {
+  font-family: 'Fira Code', 'Consolas', 'Monaco', monospace;
+  font-size: 12.5pt;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.reveal pre code {
+  padding: 22px 24px;
+  background: #0f172a;
+  border-radius: 12px;
+  border: 1px solid rgba(56,189,248,0.1);
+  max-height: 520px;
+  overflow: auto;
+  color: #e2e8f0;
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #0f172a;
+}
+
+.reveal pre code::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.reveal pre code::-webkit-scrollbar-track {
+  background: #0f172a;
+  border-radius: 8px;
+}
+
+.reveal pre code::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 8px;
+  border: 2px solid #0f172a;
+}
+
+.reveal pre code::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+.hljs {
+  background: #0f172a !important;
+  color: #e2e8f0;
+}
+
+.hljs-keyword { color: #7dd3fc; }
+.hljs-string  { color: #fbbf24; }
+.hljs-comment { color: #6b7280; font-style: italic; }
+.hljs-number  { color: #a78bfa; }
+.hljs-type    { color: #34d399; }
+.hljs-function { color: #fbbf24; }
+.hljs-variable { color: #93c5fd; }
+.hljs-title   { color: #fbbf24; }
+
+.reveal pre .hljs-ln-numbers {
+  color: #475569;
+  border-right: 1px solid #1e293b;
+  padding-right: 12px;
+}
+
+.reveal pre .hljs-ln-code {
+  padding-left: 12px;
+}
+
+.reveal pre .hljs-ln-line .hljs-ln-line-highlight {
+  background: rgba(56,189,248,0.08);
+  display: block;
+  width: 100%;
+}
+
+/* ===========================================
+   IDEOLOGY SECTION - left/right layout
+   =========================================== */
+
+#ideology .ideology-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  align-items: center;
+  flex: 1;
+}
+
+#ideology .ideology-text {
+  animation: fadeInLeft 0.6s ease-out 0.2s both;
+}
+
+#ideology .ideology-image {
+  animation: fadeInRight 0.6s ease-out 0.3s both;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#ideology .ideology-image img {
+  max-height: 380px;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  border: 1px solid var(--card-border);
+  transition: transform 0.4s ease;
+}
+
+#ideology .ideology-image img:hover {
+  transform: scale(1.02);
+}
+
+/* ===========================================
+   REVIEW SECTION
+   =========================================== */
+
+#review .content {
+  justify-content: center;
+}
+
+/* ===========================================
+   OBJECTIVES - numbered cards
+   =========================================== */
+
+.obj-item {
+  padding: 18px 26px;
+  background: var(--card-bg);
+  backdrop-filter: blur(12px);
+  border-radius: var(--box-radius);
+  border: 1px solid var(--card-border);
+  border-left: 4px solid var(--accent);
+  margin-bottom: 14px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.obj-item:nth-child(2) { border-left-color: var(--accent-2); }
+.obj-item:nth-child(3) { border-left-color: var(--accent-3); }
+
+.obj-item:hover {
+  transform: translateX(8px);
+  box-shadow: 0 8px 25px rgba(0,0,0,0.25);
+}
+
+.present .obj-item:nth-child(1) { animation: fadeInLeft 0.5s ease-out 0.15s both; }
+.present .obj-item:nth-child(2) { animation: fadeInLeft 0.5s ease-out 0.3s both; }
+.present .obj-item:nth-child(3) { animation: fadeInLeft 0.5s ease-out 0.45s both; }
+
+/* ===========================================
+   SUMMARY - final slide
+   =========================================== */
+
+.summary-item {
+  padding: 14px 22px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  transition: transform 0.3s ease, background 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.summary-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+}
+
+.summary-item:hover {
+  transform: translateX(6px);
+  background: rgba(30, 41, 59, 0.8);
+}
+
+.present .summary-item:nth-child(1) { animation: fadeInUp 0.4s ease-out 0.1s both; }
+.present .summary-item:nth-child(2) { animation: fadeInUp 0.4s ease-out 0.2s both; }
+.present .summary-item:nth-child(3) { animation: fadeInUp 0.4s ease-out 0.3s both; }
+.present .summary-item:nth-child(4) { animation: fadeInUp 0.4s ease-out 0.4s both; }
+
+/* ===========================================
+   OVERRIDES PAGE - pill grid animation
+   =========================================== */
+
+.present .pill-grid > .pill-card:nth-child(1) { animation: scaleIn 0.4s ease-out 0.15s both; }
+.present .pill-grid > .pill-card:nth-child(2) { animation: scaleIn 0.4s ease-out 0.3s both; }
+.present .pill-grid > .pill-card:nth-child(3) { animation: scaleIn 0.4s ease-out 0.45s both; }
+.present .pill-grid > .pill-card:nth-child(4) { animation: scaleIn 0.4s ease-out 0.6s both; }
+
+/* ===========================================
+   AUTO SAVE / SHOW OVERRIDES page
+   =========================================== */
+
+#context-overrides .content {
+  justify-content: center;
+}
+
+/* ===========================================
+   PAGE NUMBER BADGE
+   =========================================== */
+
+.slide-number-badge {
+  position: absolute;
+  bottom: 18px;
+  right: 24px;
+  font-size: 10pt;
+  color: var(--muted-color);
+  opacity: 0.5;
+  font-family: var(--heading-font);
+}

@@ -127,28 +127,38 @@ public class KeepAliveService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        Intent toggleIntent = new Intent(this, KeepAliveService.class);
-        toggleIntent.setAction(ACTION_TOGGLE_MOUSE_GESTURE);
-        PendingIntent togglePendingIntent = PendingIntent.getService(
-                this, 1, toggleIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-
-        boolean mouseGestureEnabled = GestureAccessibilityService.isMouseGestureModeEnabled();
-        String toggleText = mouseGestureEnabled ? "关闭鼠标手势" : "开启鼠标手势";
-
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle(getString(R.string.notification_title))
-                .setContentText(getString(R.string.notification_text))
+                .setContentText(getNotificationText())
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentIntent(pendingIntent)
-                .addAction(0, toggleText, togglePendingIntent)
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
-                .build();
+                ;
+
+        if (!GestureAccessibilityService.isLegacyMouseGestureMappingTemporarilyDisabled()) {
+            Intent toggleIntent = new Intent(this, KeepAliveService.class);
+            toggleIntent.setAction(ACTION_TOGGLE_MOUSE_GESTURE);
+            PendingIntent togglePendingIntent = PendingIntent.getService(
+                    this, 1, toggleIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+
+            boolean mouseGestureEnabled = GestureAccessibilityService.isMouseGestureModeEnabled();
+            String toggleText = mouseGestureEnabled ? "关闭鼠标手势" : "开启鼠标手势";
+            builder.addAction(0, toggleText, togglePendingIntent);
+        }
+
+        return builder.build();
     }
 
     private void toggleMouseGestureMode() {
+        if (GestureAccessibilityService.isLegacyMouseGestureMappingTemporarilyDisabled()) {
+            EventBus.get().postLog("[鼠标手势] 旧版鼠标甩动映射已暂时停用，当前请使用 MEDIA_PLAY_PAUSE / MENU 按键");
+            refreshNotification();
+            return;
+        }
+
         GestureAccessibilityService service = GestureAccessibilityService.getInstance();
         if (service == null) {
             EventBus.get().postLog("[鼠标手势] 无障碍服务未连接，无法切换");
@@ -165,6 +175,13 @@ public class KeepAliveService extends Service {
         if (manager != null) {
             manager.notify(NOTIFICATION_ID, buildNotification());
         }
+    }
+
+    private String getNotificationText() {
+        if (GestureAccessibilityService.isLegacyMouseGestureMappingTemporarilyDisabled()) {
+            return getString(R.string.notification_text_key_mapping);
+        }
+        return getString(R.string.notification_text);
     }
 
     private void acquireWakeLock() {

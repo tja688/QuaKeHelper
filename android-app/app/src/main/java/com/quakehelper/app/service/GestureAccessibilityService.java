@@ -25,6 +25,16 @@ import com.quakehelper.app.network.WebSocketService;
 public class GestureAccessibilityService extends AccessibilityService {
 
     private static final String TAG = "GestureA11yService";
+    /**
+     * 旧版“鼠标短距离上下甩动 -> 屏幕滑动”映射逻辑暂时停用。
+     * 2026-03 当前版本切换为按键映射：
+     * - MEDIA_PLAY_PAUSE -> 上滑
+     * - MENU -> 下滑
+     *
+     * 注意：这里保留原有 MouseGestureDetector / onMotionEvent 代码，
+     * 方便后续回退或重构时直接恢复，而不是重新实现。
+     */
+    private static final boolean LEGACY_MOUSE_GESTURE_MAPPING_TEMPORARILY_DISABLED = true;
 
     // 静态实例引用，供外部调用
     private static GestureAccessibilityService instance;
@@ -46,6 +56,10 @@ public class GestureAccessibilityService extends AccessibilityService {
         return instance != null && instance.mouseGestureModeEnabled;
     }
 
+    public static boolean isLegacyMouseGestureMappingTemporarilyDisabled() {
+        return LEGACY_MOUSE_GESTURE_MAPPING_TEMPORARILY_DISABLED;
+    }
+
     @Override
     public void onServiceConnected() {
         super.onServiceConnected();
@@ -55,7 +69,14 @@ public class GestureAccessibilityService extends AccessibilityService {
         EventBus.get().postStatus(EventBus.STATUS_ACCESSIBILITY, true);
 
         AppConfig config = AppConfig.getInstance(this);
-        setMouseGestureModeEnabled(config.isMouseGestureEnabled(), false);
+        if (LEGACY_MOUSE_GESTURE_MAPPING_TEMPORARILY_DISABLED) {
+            mouseGestureModeEnabled = false;
+            config.setMouseGestureEnabled(false);
+            EventBus.get().postStatus(EventBus.STATUS_MOUSE_GESTURE, false);
+            EventBus.get().postLog("[输入映射] 旧版鼠标甩动映射已暂时停用，当前改为 MEDIA_PLAY_PAUSE=上滑、MENU=下滑");
+        } else {
+            setMouseGestureModeEnabled(config.isMouseGestureEnabled(), false);
+        }
     }
 
     @Override
@@ -74,18 +95,11 @@ public class GestureAccessibilityService extends AccessibilityService {
         int keyCode = event.getKeyCode();
         int action = event.getAction();
 
-        if (action == KeyEvent.ACTION_DOWN) {
-            if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
-                Log.i(TAG, "检测到音量+按下");
-                EventBus.get().postLog("[音量键] 收到音量+，发送左方向键指令");
-                WebSocketService.broadcast("key_event", "volume_up");
-                return true; // 拦截音量变化
-            } else if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-                Log.i(TAG, "检测到音量-按下");
-                EventBus.get().postLog("[音量键] 收到音量-，发送右方向键指令");
-                WebSocketService.broadcast("key_event", "volume_down");
-                return true; // 拦截音量变化
+        if (isInterceptedRemoteKey(keyCode)) {
+            if (action == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                handleInterceptedKeyDown(keyCode);
             }
+            return true;
         }
         return super.onKeyEvent(event);
     }
@@ -104,6 +118,11 @@ public class GestureAccessibilityService extends AccessibilityService {
     @Override
     public void onMotionEvent(MotionEvent event) {
         super.onMotionEvent(event);
+
+        // 旧版鼠标甩动映射逻辑保留在此，当前版本通过常量统一隔离，避免后续丢失实现。
+        if (LEGACY_MOUSE_GESTURE_MAPPING_TEMPORARILY_DISABLED) {
+            return;
+        }
 
         if (!mouseGestureModeEnabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             return;
@@ -142,6 +161,19 @@ public class GestureAccessibilityService extends AccessibilityService {
     }
 
     private boolean setMouseGestureModeEnabled(boolean enabled, boolean persistToConfig) {
+        if (LEGACY_MOUSE_GESTURE_MAPPING_TEMPORARILY_DISABLED) {
+            mouseGestureDetector.reset();
+            mouseGestureModeEnabled = false;
+            EventBus.get().postStatus(EventBus.STATUS_MOUSE_GESTURE, false);
+            if (persistToConfig) {
+                AppConfig.getInstance(this).setMouseGestureEnabled(false);
+            }
+            if (enabled) {
+                EventBus.get().postLog("[鼠标手势] 旧版鼠标甩动映射已暂时停用，本版本请使用 MEDIA_PLAY_PAUSE / MENU 按键");
+            }
+            return !enabled;
+        }
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             mouseGestureModeEnabled = false;
             EventBus.get().postStatus(EventBus.STATUS_MOUSE_GESTURE, false);
@@ -192,6 +224,40 @@ public class GestureAccessibilityService extends AccessibilityService {
         EventBus.get().postLog(String.format("[鼠标手势] %s -> %s (%.0fpx, %dms)",
                 moveText, swipeText, Math.abs(deltaY), durationMs));
         performSwipe(direction);
+    }
+
+    private boolean isInterceptedRemoteKey(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+                || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                || keyCode == KeyEvent.KEYCODE_MENU;
+    }
+
+    private void handleInterceptedKeyDown(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_VOLUME_UP:
+                Log.i(TAG, "检测到音量+按下");
+                EventBus.get().postLog("[音量键] 收到音量+，发送左方向键指令");
+                WebSocketService.broadcast("key_event", "volume_up");
+                break;
+            case KeyEvent.KEYCODE_VOLUME_DOWN:
+                Log.i(TAG, "检测到音量-按下");
+                EventBus.get().postLog("[音量键] 收到音量-，发送右方向键指令");
+                WebSocketService.broadcast("key_event", "volume_down");
+                break;
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                Log.i(TAG, "检测到 MEDIA_PLAY_PAUSE 按下");
+                EventBus.get().postLog("[按键映射] 收到 MEDIA_PLAY_PAUSE，执行上滑");
+                performSwipeUp();
+                break;
+            case KeyEvent.KEYCODE_MENU:
+                Log.i(TAG, "检测到 MENU 按下");
+                EventBus.get().postLog("[按键映射] 收到 MENU，执行下滑");
+                performSwipeDown();
+                break;
+            default:
+                break;
+        }
     }
 
     /**

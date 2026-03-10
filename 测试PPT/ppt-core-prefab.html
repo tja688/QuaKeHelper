@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unity 预制体核心内容</title>
+
+  <!-- Reveal.js core -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Fira Code for code blocks -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap">
+
+  <!-- Custom styles -->
+  <link rel="stylesheet" href="ppt-core-prefab.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+  <div class="reveal slide" role="application" data-transition-speed="default" data-background-transition="fade">
+    <div class="slides">
+
+      <!-- ============================== TITLE ============================== -->
+      <section id="title" class="section-divider" data-state="is-section-divider" data-transition="zoom">
+        <h1>Unity 预制体核心内容</h1>
+        <p class="text-xl" style="margin-top: 12px;">从创建、编辑到覆盖与回写</p>
+      </section>
+
+      <!-- ============================== REVIEW ============================== -->
+      <section id="review" data-transition="slide-in fade-out">
+        <h2>课程回顾</h2>
+        <div class="content">
+          <div class="info-card" style="margin-bottom: 20px;">
+            <h3><i class="fa-solid fa-rotate-left"></i> 上节回顾：UI 系统</h3>
+            <ul>
+              <li>上节课我们学习了 Unity UI 系统的基础搭建</li>
+              <li>思考：商业项目中 UI 面板是如何管理的？</li>
+            </ul>
+          </div>
+          <div class="highlight-box">
+            <p class="text-xl"><i class="fa-solid fa-arrow-right"></i> 成熟做法：UI 面板 → <strong>预制体</strong> → AssetBundle
+              热更新加载</p>
+            <p>预制体是日后最常接触的资产形态：3D 物体、UI、特效……全都是预制体</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== OBJECTIVES ============================== -->
+      <section id="objectives" data-transition="convex">
+        <h2>学习目标</h2>
+        <div class="content" style="justify-content: center;">
+          <div style="max-width: 880px; margin: 0 auto; width: 100%;">
+            <div class="obj-item">
+              <p class="text-lg"><strong
+                  style="color: var(--accent); -webkit-text-fill-color: var(--accent);">01</strong> &nbsp;
+                掌握预制体的创建与实例化（手动拖拽 + 代码 Instantiate）</p>
+            </div>
+            <div class="obj-item">
+              <p class="text-lg"><strong
+                  style="color: var(--accent-2); -webkit-text-fill-color: var(--accent-2);">02</strong> &nbsp;
+                理解预制体的两种编辑模式及实例覆盖机制与优先级</p>
+            </div>
+            <div class="obj-item">
+              <p class="text-lg"><strong
+                  style="color: var(--accent-3); -webkit-text-fill-color: var(--accent-3);">03</strong> &nbsp; 学会通过
+                Apply / Revert 操作实现实例与预制体的双向同步</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== IDEOLOGY (思政) ============================== -->
+      <section id="ideology" data-transition="fade">
+        <h2><i class="fa-solid fa-seedling"></i> 标准化与模块化思维</h2>
+        <div class="content">
+          <div class="ideology-layout">
+            <div class="ideology-text">
+              <div class="info-card"
+                style="border-left: 4px solid var(--accent-3); background: linear-gradient(135deg, rgba(52,211,153,0.06) 0%, var(--card-bg) 60%);">
+                <ul style="margin: 0;">
+                  <li style="margin-bottom: 14px;">预制体核心：先定标准模板，再批量复用</li>
+                  <li style="margin-bottom: 14px;">高铁、基建的"中国速度"——关键部件标准化、模块化生产</li>
+                  <li>游戏开发同理：资源规范化 → 效率与质量双提升</li>
+                </ul>
+              </div>
+            </div>
+            <div class="ideology-image">
+              <img src="work.png" alt="标准化生产示意">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== WHY PREFAB ============================== -->
+      <section id="why-prefab" data-transition="slide">
+        <h2>1. 为什么要用预制体？</h2>
+        <div class="content" style="justify-content: center;">
+          <div class="card-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px;">
+            <div class="info-card pain-card">
+              <h3><i class="fa-solid fa-triangle-exclamation"></i> 复制粘贴的痛点</h3>
+              <ul>
+                <li>单个对象改动无法自动同步到其它副本</li>
+                <li>对象只是场景数据，缺少独立资源文件</li>
+                <li>后期维护依赖手动修改，成本高且易漏改</li>
+              </ul>
+            </div>
+            <div class="info-card gain-card">
+              <h3><i class="fa-solid fa-cubes"></i> 预制体带来的价值</h3>
+              <ul>
+                <li>资源化管理：对象可独立存储并复用</li>
+                <li>联动更新：修改资源可影响所有实例</li>
+                <li>代码友好：可动态加载和批量实例化</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== CREATE INSTANCE (vertical stack) ============================== -->
+      <section>
+        <section id="create-instance" data-transition="slide">
+          <h2>2. 预制体的创建及其实例</h2>
+          <div class="content" style="justify-content: center;">
+            <div class="flow-grid"
+              style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-bottom: 22px;">
+              <div class="flow-step">
+                <p class="step-index">Step 1</p>
+                <p>在 Hierarchy 选中目标对象</p>
+              </div>
+              <div class="flow-step">
+                <p class="step-index">Step 2</p>
+                <p>拖入 Project 视图生成 Prefab 资源</p>
+              </div>
+              <div class="flow-step">
+                <p class="step-index">Step 3</p>
+                <p>再拖回场景即可生成该资源的实例</p>
+              </div>
+            </div>
+            <div class="highlight-box">
+              <p class="text-xl"><i class="fa-solid fa-circle-info"></i> 关键识别：Hierarchy 中对象变为蓝色，表示与预制体资源建立了链接关系。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Code slide 1 - overview -->
+        <section data-auto-animate data-auto-animate-easing="cubic-bezier(0.770, 0.000, 0.175, 1.000)"
+          data-transition="fade">
+          <h2 data-id="code-title">2. 预制体的创建及其实例 - 代码示例</h2>
+          <div class="content">
+            <pre data-id="code-animation"><code class="hljs csharp" data-trim data-line-numbers>
+using UnityEngine;
+using System.Collections;
+public class CubePrefabScript : MonoBehaviour{
+    public Rigidbody CubePrefab;                //声明刚体CubePrefab
+    ...
+    void Start(){
+        ...
+        Rigidbody clone = (Rigidbody)Instantiate(CubePrefab,
+            ...);
+    }
+}
+            </code></pre>
+          </div>
+        </section>
+
+        <!-- Code slide 2.1 - Highlight Declaration -->
+        <section data-auto-animate data-transition="fade">
+          <h2 data-id="code-title">2. 预制体的创建及其实例 - 代码示例</h2>
+          <div class="content" style="display: block;">
+            <div
+              style="position: relative; height: 520px; overflow: hidden; border-radius: 12px; border: 1px solid rgba(56,189,248,0.2); background: #0f172a;">
+              <pre data-id="code-animation"
+                style="position: absolute; top: 0; left: 0; width: 100%; margin: 0; padding: 0;"><code class="hljs csharp" data-trim data-line-numbers="6" style="max-height: none !important; padding: 22px 24px;"><script type="text/template">
+using UnityEngine;
+using System.Collections;
+public class CubePrefabScript : MonoBehaviour{
+    public int i = 0;                           //声明整型变量i
+    public int j = 0;                           //声明整型变量j
+    public Rigidbody CubePrefab;                //声明刚体CubePrefab
+    public float x = 0.0f;                      //初始化x、y、z坐标
+    public float y = 4.0f;
+    public float z = 0.0f;
+    public int n = 4;                           //声明实例化游戏对象的行数
+    public float k = 2.0f;
+    int count = 0;                              //声明一个计数器
+    public Rigidbody[] BP;                      //声明刚体数组
+    void Start(){                               //声明Start方法
+        BP = new Rigidbody[10];         //按n动态初始化刚体数组
+        count = 0;                              //将计数器置0
+        for (i = 1; i <= n; i++){               //对变量i进行循环
+            for (j = 0; j < i; j++){            //对变量j进行循环，在自定义位置实例化10个正方体
+                Rigidbody clone = (Rigidbody)Instantiate(CubePrefab,
+                    new Vector3(x - 2.0f * k * i + 4.0f * j * k, 2.0f, z - 2.0f * 1.75f * k * i), CubePrefab.rotation);
+                BP[count++] = clone;
+            }
+        }  //Instantiate(prefab, position, rotation, parentTransform);
+    }
+}
+            </script></code></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- Code slide 2.2 - Highlight Instantiation with Corrected Scrolling -->
+        <section data-auto-animate data-transition="fade">
+          <h2 data-id="code-title">2. 预制体的创建及其实例 - 代码示例</h2>
+          <div class="content" style="display: block;">
+            <div
+              style="position: relative; height: 520px; overflow: hidden; border-radius: 12px; border: 1px solid rgba(56,189,248,0.2); background: #0f172a;">
+              <pre data-id="code-animation"
+                style="position: absolute; top: -450px; left: 0; width: 100%; margin: 0; padding: 0;"><code class="hljs csharp" data-trim data-line-numbers="19-21" style="max-height: none !important; padding: 22px 24px;"><script type="text/template">
+using UnityEngine;
+using System.Collections;
+public class CubePrefabScript : MonoBehaviour{
+    public int i = 0;                           //声明整型变量i
+    public int j = 0;                           //声明整型变量j
+    public Rigidbody CubePrefab;                //声明刚体CubePrefab
+    public float x = 0.0f;                      //初始化x、y、z坐标
+    public float y = 4.0f;
+    public float z = 0.0f;
+    public int n = 4;                           //声明实例化游戏对象的行数
+    public float k = 2.0f;
+    int count = 0;                              //声明一个计数器
+    public Rigidbody[] BP;                      //声明刚体数组
+    void Start(){                               //声明Start方法
+        BP = new Rigidbody[10];         //按n动态初始化刚体数组
+        count = 0;                              //将计数器置0
+        for (i = 1; i <= n; i++){               //对变量i进行循环
+            for (j = 0; j < i; j++){            //对变量j进行循环，在自定义位置实例化10个正方体
+                Rigidbody clone = (Rigidbody)Instantiate(CubePrefab,
+                    new Vector3(x - 2.0f * k * i + 4.0f * j * k, 2.0f, z - 2.0f * 1.75f * k * i), CubePrefab.rotation);
+                BP[count++] = clone;
+            }
+        }  //Instantiate(prefab, position, rotation, parentTransform);
+    }
+}
+            </script></code></pre>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============================== EDIT MODES ============================== -->
+      <section id="edit-modes" data-transition="convex">
+        <h2>3. 预制体编辑模式对比</h2>
+        <div class="content edit-modes-content" style="justify-content: center;">
+          <div class="edit-modes-grid">
+            <div class="mode-card">
+              <h3><i class="fa-solid fa-cube" style="margin-right: 6px;"></i>预制体模式</h3>
+              <ul>
+                <li>入口：在 Project 双击 Prefab 文件</li>
+                <li>特征：忽略场景上下文，仅编辑资源本体</li>
+                <li>结果：修改会影响该预制体的所有实例</li>
+              </ul>
+            </div>
+            <div class="mode-card">
+              <h3><i class="fa-solid fa-eye" style="margin-right: 6px;"></i>上下文模式</h3>
+              <ul>
+                <li>入口：Inspector 中点击 <strong>Open</strong></li>
+                <li>特征：可看到场景其它物体（不可改）</li>
+                <li>Context 选项：Gray / Normal / Hidden</li>
+              </ul>
+            </div>
+          </div>
+          <div class="edit-modes-image-grid">
+            <div class="mode-image-wrap">
+              <img class="mode-image" src="1.png" alt="预制体模式截图">
+            </div>
+            <div class="mode-image-wrap">
+              <img class="mode-image" src="2.png" alt="上下文模式截图">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== OVERRIDES ============================== -->
+      <section id="overrides" data-transition="slide">
+        <h2>4. 实例覆盖（Overrides）</h2>
+        <div class="content" style="justify-content: center;">
+          <p class="text-lg" style="margin-bottom: 18px;">实例覆盖用于让实例与资源产生"受控差异"，覆盖值优先级高于资源值。</p>
+          <div class="pill-grid"
+            style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 22px;">
+            <div class="pill-card">
+              <p><i class="fa-solid fa-plus-circle" style="margin-right: 6px; color: var(--accent-3);"></i>添加组件</p>
+            </div>
+            <div class="pill-card">
+              <p><i class="fa-solid fa-minus-circle" style="margin-right: 6px; color: var(--danger);"></i>删除组件</p>
+            </div>
+            <div class="pill-card">
+              <p><i class="fa-solid fa-sitemap" style="margin-right: 6px; color: var(--accent-2);"></i>添加子对象</p>
+            </div>
+            <div class="pill-card">
+              <p><i class="fa-solid fa-sliders" style="margin-right: 6px; color: var(--accent-warm);"></i>修改属性值</p>
+            </div>
+          </div>
+          <div class="highlight-box">
+            <p><i class="fa-solid fa-layer-group"></i> 当场景实例很多时，覆盖过多会削弱"统一同步"的优势，需谨慎使用。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== CONTEXT OVERRIDES ============================== -->
+      <section id="context-overrides" data-transition="fade">
+        <h2>5. 上下文内容覆盖</h2>
+        <div class="content" style="justify-content: center;">
+          <div class="card-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-bottom: 22px;">
+            <div class="info-card"
+              style="border-left: 4px solid var(--accent-warm); background: linear-gradient(135deg, rgba(251,146,60,0.06) 0%, var(--card-bg) 60%);">
+              <h3 style="color: var(--accent-warm) !important;">
+                <i class="fa-solid fa-floppy-disk" style="margin-right: 6px;"></i>Auto Save
+              </h3>
+              <ul>
+                <li>开启后：上下文模式中的修改会直接写回 Prefab 资源</li>
+                <li>影响范围：会传递到其它未被覆盖的实例</li>
+              </ul>
+            </div>
+            <div class="info-card"
+              style="border-left: 4px solid var(--accent); background: linear-gradient(135deg, rgba(56,189,248,0.06) 0%, var(--card-bg) 60%);">
+              <h3>
+                <i class="fa-solid fa-eye" style="margin-right: 6px;"></i>Show Overrides
+              </h3>
+              <ul>
+                <li>开启：显示实例覆盖后的结果</li>
+                <li>关闭：查看资源原始状态，便于对比定位差异</li>
+              </ul>
+            </div>
+          </div>
+          <div style="text-align: center;">
+            <img src="override.png" alt="覆盖示意"
+              style="max-height: 220px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.35); border: 1px solid var(--card-border);">
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== APPLY / REVERT ============================== -->
+      <section id="apply-revert" data-transition="convex">
+        <h2>6. 实例编辑预制体</h2>
+        <div class="content" style="justify-content: center;">
+          <p class="text-lg" style="margin-bottom: 18px;">在实例 Inspector 的 <strong>Overrides</strong>
+            面板中可将实例差异回写到资源，或撤销差异。</p>
+          <div class="card-grid"
+            style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; margin-bottom: 16px;">
+            <div class="action-card"
+              style="border-left-color: var(--accent-3); background: linear-gradient(135deg, rgba(52,211,153,0.06) 0%, var(--card-bg) 60%);">
+              <h3 style="color: var(--accent-3) !important;">
+                <i class="fa-solid fa-check-circle" style="margin-right: 6px;"></i>Apply All
+              </h3>
+              <ul>
+                <li>把实例覆盖同步到预制体资源</li>
+                <li>同步后该实例对应覆盖会消失</li>
+              </ul>
+            </div>
+            <div class="action-card"
+              style="border-left-color: var(--accent-warm); background: linear-gradient(135deg, rgba(251,146,60,0.06) 0%, var(--card-bg) 60%);">
+              <h3 style="color: var(--accent-warm) !important;">
+                <i class="fa-solid fa-undo" style="margin-right: 6px;"></i>Revert All
+              </h3>
+              <ul>
+                <li>撤销实例上的全部覆盖</li>
+                <li>实例恢复为资源当前状态</li>
+              </ul>
+            </div>
+          </div>
+          <p class="text-muted" style="font-size: 14pt;">也可按单个属性进行 Apply/Revert，精细控制变更范围。</p>
+        </div>
+      </section>
+
+      <!-- ============================== SUMMARY ============================== -->
+      <section id="summary" data-transition="zoom">
+        <h2>核心结论与实践建议</h2>
+        <div class="content" style="justify-content: center;">
+          <div style="max-width: 900px; margin: 0 auto; width: 100%;">
+            <div class="summary-item">
+              <p class="text-lg"><i class="fa-solid fa-cube"
+                  style="color: var(--accent); margin-right: 10px;"></i>优先把"可复用对象"做成 Prefab，再进入批量生产</p>
+            </div>
+            <div class="summary-item">
+              <p class="text-lg"><i class="fa-solid fa-pen-ruler"
+                  style="color: var(--accent-2); margin-right: 10px;"></i>编辑时明确模式：改资源用预制体模式，带场景观察用上下文模式</p>
+            </div>
+            <div class="summary-item">
+              <p class="text-lg"><i class="fa-solid fa-shield-halved"
+                  style="color: var(--accent-warm); margin-right: 10px;"></i>覆盖是"局部特例"工具，不宜滥用，否则丢失集中管理优势</p>
+            </div>
+            <div class="summary-item">
+              <p class="text-lg"><i class="fa-solid fa-users"
+                  style="color: var(--accent-3); margin-right: 10px;"></i>团队协作中建议约定 Apply/Revert 规范，减少意外回写</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js-plugins@latest/chart/plugin.js"></script>
+  <script>
+    Reveal.initialize({
+      width: 1280,
+      height: 720,
+      margin: 0,
+      controls: true,
+      progress: true,
+      slideNumber: false,
+      hash: true,
+      transition: 'slide',
+      transitionSpeed: 'default',
+      backgroundTransition: 'fade',
+      center: false,
+      plugins: [RevealHighlight, RevealChart],
+      chart: {
+        defaults: Object.assign({
+          color: 'rgba(0, 0, 0, 0.8)',
+          borderColor: 'rgba(0, 0, 0, 0.8)',
+          devicePixelRatio: 2
+        }, window.location.search.includes('export') ? { animation: false } : {})
+      }
+    });
+  </script>
+</body>
+
+</html>

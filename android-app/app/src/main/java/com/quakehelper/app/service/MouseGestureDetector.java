@@ -5,6 +5,9 @@ import android.view.MotionEvent;
 
 /**
  * 将鼠标短促上下甩动识别成单次逻辑手势。
+ *
+ * 当前版本该能力在 GestureAccessibilityService 中被入口常量暂时隔离，
+ * 这里保留实现，便于后续恢复旧交互或复用识别算法。
  */
 public class MouseGestureDetector {
     private static final float SCROLL_TRIGGER_THRESHOLD = 0.75f;

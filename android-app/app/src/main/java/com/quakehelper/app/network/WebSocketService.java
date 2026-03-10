@@ -220,8 +220,11 @@ public class WebSocketService extends Service {
 
             case "mouse_gesture_status":
                 sendResponse(conn, "status",
-                        GestureAccessibilityService.isMouseGestureModeEnabled() ? "mouse_gesture_on"
-                                : "mouse_gesture_off");
+                        GestureAccessibilityService.isLegacyMouseGestureMappingTemporarilyDisabled()
+                                ? "mouse_gesture_temporarily_disabled"
+                                : (GestureAccessibilityService.isMouseGestureModeEnabled()
+                                ? "mouse_gesture_on"
+                                : "mouse_gesture_off"));
                 break;
 
             default:
@@ -261,6 +264,12 @@ public class WebSocketService extends Service {
         if (service == null) {
             EventBus.get().postLog("[错误] 无障碍服务未运行，无法切换鼠标手势模式");
             sendResponse(conn, "error", "accessibility service unavailable");
+            return;
+        }
+
+        if (GestureAccessibilityService.isLegacyMouseGestureMappingTemporarilyDisabled()) {
+            EventBus.get().postLog("[WebSocket] 已拒绝鼠标手势切换：当前版本临时改为 MEDIA_PLAY_PAUSE / MENU 按键映射");
+            sendResponse(conn, "error", "mouse gesture temporarily disabled in this build");
             return;
         }
 
