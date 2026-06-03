@@ -1,0 +1,83 @@
+[11:57:21.319] [协议层] 收到 pong: b'QH_PING'
+[11:57:31.333] [协议层] 收到 pong: b'QH_PING'
+[11:57:35.772] [协议层] 收到 ping: b''
+[11:57:36.039] [Android] {"type":"error","message":"unknown command: {"type": "pong", "message": "1780459057469"}"}
+[11:57:41.341] [协议层] 收到 pong: b'QH_PING'
+[11:57:45.089] WebSocket error: Connection to remote host was lost.
+[11:57:45.090] WebSocket disconnected (status=None, msg=None)
+[11:57:45.090] [断连统计] 总断连次数=1, 本次会话时长=904.5s, 累计在线时长=904.5s
+[11:57:45.091] Retrying in 2 seconds...
+[11:57:47.092] [连接] 第 2 次尝试连接...
+[11:57:47.099] WebSocket error: Connection to remote host was lost.
+[11:57:47.099] WebSocket disconnected (status=None, msg=None)
+[11:57:47.100] [断连统计] 总断连次数=2, 本次会话时长=0.0s, 累计在线时长=904.5s
+[11:57:47.100] Retrying in 4 seconds...
+[11:57:51.101] [连接] 第 3 次尝试连接...
+[11:57:51.115] WebSocket error: Connection to remote host was lost.
+[11:57:51.115] WebSocket disconnected (status=None, msg=None)
+[11:57:51.116] [断连统计] 总断连次数=3, 本次会话时长=0.0s, 累计在线时长=904.5s
+[11:57:51.117] Retrying in 8 seconds...
+[11:57:59.118] [连接] 第 4 次尝试连接...
+[11:57:59.130] WebSocket error: Connection to remote host was lost.
+[11:57:59.131] WebSocket disconnected (status=None, msg=None)
+[11:57:59.131] [断连统计] 总断连次数=4, 本次会话时长=0.0s, 累计在线时长=904.5s
+[11:57:59.132] Retrying in 16 seconds...
+[11:58:15.133] [连接] 第 5 次尝试连接...
+[11:58:15.151] WebSocket error: Connection to remote host was lost.
+[11:58:15.151] WebSocket disconnected (status=None, msg=None)
+[11:58:15.152] [断连统计] 总断连次数=5, 本次会话时长=0.0s, 累计在线时长=904.6s
+[11:58:15.152] Retrying in 32 seconds...
+[11:58:47.153] [连接] 第 6 次尝试连接...
+[11:58:47.186] [OK] Connected to Android device
+[11:58:47.186] Local input binds:
+[11:58:47.187]   Ctrl+Shift+[ -> swipe_up
+[11:58:47.187]   Ctrl+Shift+] -> swipe_down
+[11:58:47.188] Remote output binds:
+[11:58:47.189]   presentation_prev -> Left Arrow
+[11:58:47.189]   presentation_next -> Right Arrow
+[11:58:47.190] [Android] welcome: QuaKeHelper connected
+[11:59:00.033] [Android] {"type":"error","message":"unknown command: {"type": "pong", "message": "1780459141466"}"}
+[11:59:07.207] [协议层] 收到 pong: b'QH_PING'
+[11:59:15.074] [Android] {"type":"error","message":"unknown command: {"type": "pong", "message": "1780459156487"}"}
+[11:59:17.215] [协议层] 收到 pong: b'QH_PING'
+[11:59:27.233] [协议层] 收到 pong: b'QH_PING'
+[11:59:29.894] [协议层] 收到 ping: b''
+[11:59:30.091] [Android] {"type":"error","message":"unknown command: {"type": "pong", "message": "1780459171492"}"}
+[11:59:37.232] [协议层] 收到 pong: b'QH_PING'
+[11:59:45.060] [Android] {"type":"error","message":"unknown command: {"type": "pong", "message": "1780459186500"}"}
+[11:59:47.242] [协议层] 收到 pong: b'QH_PING'
+[11:59:57.252] [协议层] 收到 pong: b'QH_PING'
+[11:59:57.565] WebSocket error: [WinError 10054] 远程主机强迫关闭了一个现有的连接。
+[11:59:57.566] WebSocket disconnected (status=None, msg=None)
+[11:59:57.566] [断连统计] 总断连次数=6, 本次会话时长=70.4s, 累计在线时长=975.0s
+[11:59:57.567] Retrying in 2 seconds...
+[11:59:59.568] [连接] 第 7 次尝试连接...
+[12:00:01.622] WebSocket error: [WinError 10061] 由于目标计算机积极拒绝，无法连接。
+[12:00:01.623] WebSocket disconnected (status=None, msg=None)
+[12:00:01.623] [断连统计] 总断连次数=7, 本次会话时长=2.1s, 累计在线时长=977.0s
+[12:00:01.623] Retrying in 4 seconds...
+[12:00:05.624] [连接] 第 8 次尝试连接...
+[12:00:07.670] WebSocket error: [WinError 10061] 由于目标计算机积极拒绝，无法连接。
+[12:00:07.671] WebSocket disconnected (status=None, msg=None)
+[12:00:07.671] [断连统计] 总断连次数=8, 本次会话时长=2.0s, 累计在线时长=979.1s
+[12:00:07.671] Retrying in 8 seconds...
+[12:00:15.673] [连接] 第 9 次尝试连接...
+[12:00:17.714] WebSocket error: [WinError 10061] 由于目标计算机积极拒绝，无法连接。
+[12:00:17.714] WebSocket disconnected (status=None, msg=None)
+[12:00:17.715] [断连统计] 总断连次数=9, 本次会话时长=2.0s, 累计在线时长=981.1s
+[12:00:17.715] Retrying in 16 seconds...
+[12:00:33.716] [连接] 第 10 次尝试连接...
+[12:00:35.752] WebSocket error: [WinError 10061] 由于目标计算机积极拒绝，无法连接。
+[12:00:35.753] WebSocket disconnected (status=None, msg=None)
+[12:00:35.753] [断连统计] 总断连次数=10, 本次会话时长=2.0s, 累计在线时长=983.2s
+[12:00:35.753] Retrying in 32 seconds...
+[12:01:07.755] [连接] 第 11 次尝试连接...
+[12:01:09.800] WebSocket error: [WinError 10061] 由于目标计算机积极拒绝，无法连接。
+[12:01:09.801] WebSocket disconnected (status=None, msg=None)
+[12:01:09.801] [断连统计] 总断连次数=11, 本次会话时长=2.0s, 累计在线时长=985.2s
+[12:01:09.802] Retrying in 60 seconds...
+[12:02:09.803] [连接] 第 12 次尝试连接...
+[12:02:11.856] WebSocket error: [WinError 10061] 由于目标计算机积极拒绝，无法连接。
+[12:02:11.857] WebSocket disconnected (status=None, msg=None)
+[12:02:11.858] [断连统计] 总断连次数=12, 本次会话时长=2.1s, 累计在线时长=987.3s
+[12:02:11.858] Retrying in 60 seconds...
